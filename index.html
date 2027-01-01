@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07050a">
-<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: skins colecionáveis de baús e loja, bonk automático com 30% de chance por ataque, bomba atômica rara de 2%, armas automáticas, cartas de melhoria e loja entre ondas. Teclado e mouse no PC, joystick e botões no celular.">
+<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: skins colecionáveis de baús e loja, bonk automático com 30% de chance por ataque, bomba atômica de 2% no nível 1, subindo +2% a cada nível, armas automáticas, cartas de melhoria e loja entre ondas. Teclado e mouse no PC, joystick e botões no celular.">
 <title>Warlord: Blood and Stone</title>
 <style>
   html, body {
@@ -367,8 +367,10 @@
 <p class="so-leitor-tela">Arena isométrica de sobrevivência no navegador. Sobreviva às ondas,
 colete gemas de XP e ouro, pegue skins em baús de elite, do chefe e na loja, e escolha cartas
 de melhoria ao subir de nível. O bonk não é mais uma skill: cada ataque tem 30% de chance de
-virar bonk pesado em área, e cartas e loja aumentam essa chance. Cada ataque também tem 2% de
-chance de detonar uma bomba atômica que mata todos os monstros da tela, tira 75% da sua vida
+virar bonk pesado em área, e cartas e loja aumentam essa chance. Cada ataque também pode
+detonar uma bomba atômica: a chance começa em 2% no nível 1 e aumenta mais 2% a cada nível
+que você passa (nível 2 com 4%, nível 3 com 6%, e assim por diante, mostrada no HUD). A bomba
+mata todos os monstros da tela, tira 75% da sua vida
 atual e bloqueia a cura com poções por 1 minuto. No PC: WASD move, mouse mira e ataca, Shift
 dash, Espaço nova, Q poção, V skins, P ou Esc pause. No celular: joystick virtual, mira
 automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pause no topo.</p>
@@ -2626,7 +2628,8 @@ function desenharHUDToque(tempo) {
   texto('Abates ' + ler(3) + ' · Restam ' + ler(20), W / 2, yStats + 14, 14, '#e8dcc3');
   texto('Ouro ' + ler(4), margem + larg * 0.86, yStats + 14, 14, '#ffd94d');
   if (mec.radiacaoTempo > 0) {
-    texto('☢ RADIAÇÃO ' + formatarTempo(Math.ceil(mec.radiacaoTempo)) + ' · poções bloqueadas',
+    texto('☢ RADIAÇÃO ' + formatarTempo(Math.ceil(mec.radiacaoTempo)) +
+      ' · ATÔMICA ' + pct(mec.atomicaChance) + ' · poções bloqueadas',
       W / 2, yStats + 37, 13.5, '#ff8a7a');
   } else {
     texto('BONK ' + pct(mec.bonkChance) + ' por ataque · ☢ ATÔMICA ' + pct(mec.atomicaChance),
@@ -2697,7 +2700,8 @@ function desenharHUD(tempo) {
   }
   texto('Bonk automático: ' + pct(mec.bonkChance) + '/ataque', 28, yEsq + 126, 15, '#ffb02e', 'left');
   if (mec.radiacaoTempo > 0) {
-    texto('☢ Radiação: ' + formatarTempo(Math.ceil(mec.radiacaoTempo)), 28, yEsq + 150, 15, '#ff8a7a', 'left');
+    texto('☢ Radiação ' + formatarTempo(Math.ceil(mec.radiacaoTempo)) +
+      ' · bomba ' + pct(mec.atomicaChance), 28, yEsq + 150, 14, '#ff8a7a', 'left');
   } else {
     texto('☢ Bomba atômica: ' + pct(mec.atomicaChance) + '/ataque', 28, yEsq + 150, 15, '#ff9a6a', 'left');
   }
@@ -2857,7 +2861,7 @@ function desenharTitulo(tempo) {
     ['DASH / NOVA', 'avanço · explosão de fogo'],
     ['POÇÃO', 'recupera vida'],
     ['SKINS', 'baús e loja · botão no topo'],
-    ['☢ Atômica 2%', 'limpa a tela · -75% da sua vida'],
+    ['☢ Atômica 2%+', 'limpa a tela · -75% vida · +2%/nível'],
     ['PAUSE', 'pausar / continuar a luta'],
     ['Gemas e ouro', 'coleta, cartas e loja']
   ] : [
@@ -2867,7 +2871,7 @@ function desenharTitulo(tempo) {
     ['Shift · Espaço', 'dash encadeado · nova de fogo'],
     ['Q', 'beber poção · M som'],
     ['P / Esc · V', 'pausar · skins do herói'],
-    ['☢ Bomba atômica', '2% por ataque: limpa a tela, -75% da vida, poção bloqueada 1 min'],
+    ['☢ Bomba atômica', '2% +2%/nível: limpa a tela, -75% vida, poção bloqueada 1 min'],
     ['Baús e loja', 'skins colecionáveis · gemas = nível']
   ];
   const largPainel = Math.min(540, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = yDiv + 58;
@@ -3059,7 +3063,8 @@ function desenharCosmeticos() {
    - skins colecionáveis de baús (elite/chefe/onda) e da loja
    - bonk automático: 30% de chance por ataque (sobe com melhorias),
      martelada pesada em área com impacto e knockback forte
-   - bomba atômica: 2% de chance por ataque; mata todos os monstros
+   - bomba atômica: 2% de chance por ataque no nível 1, +2% a cada
+     nível (nível 2 = 4%, nível 3 = 6%...); mata todos os monstros
      da tela, tira 75% da vida atual e bloqueia poções por 1 minuto
    - corrida (sprint) e dash encadeado quando o dash normal recarrega
    - elite periódico que dropa baú; baú dá ouro, poção e uma carta
@@ -3079,7 +3084,8 @@ const mec = {
   bonkChance: 0.30,     // chance de bonk automático por ataque
   bonkChanceMax: 0.80,  // teto da chance com melhorias
   bonkAnim: 0,
-  atomicaChance: 0.02,  // chance de bomba atômica por ataque
+  atomicaChance: 0.02,  // chance por ataque: 2% x nível (nível 1 = 2%, 2 = 4%...)
+  atomicaAvisoNivel: 0, // nível do aviso pendente de subida da chance (0 = nenhum)
   atomicaPendente: 0,   // segundos até detonar (aviso visual)
   atomicaFlash: 0,      // clarão da explosão (1 -> 0)
   radiacaoTempo: 0,     // segundos sem poder curar com poção
@@ -3098,11 +3104,37 @@ const baus = [];        // {x,y,tempo}
 let orbeAngulo = 0;
 let hitstop = 0;        // congelamento curtinho no impacto do bonk
 
+/* Chance da bomba atômica derivada do nível: começa em 2% no nível 1
+   e sobe mais 2% a cada nível que passa (2 = 4%, 3 = 6%, ...),
+   com teto de 100%. mec.atomicaChance é o valor vigente no sorteio
+   e no HUD; sincronizar mantém os dois sempre iguais ao nível atual. */
+function chanceAtomicaPorNivel(nivel) {
+  return Math.min(1, 0.02 * Math.max(1, nivel));
+}
+function sincronizarChanceAtomica(avisar) {
+  const nivel = pronto ? Math.max(1, ler(5)) : 1;
+  const nova = chanceAtomicaPorNivel(nivel);
+  const subiu = nova > mec.atomicaChance + 1e-9;
+  mec.atomicaChance = nova;
+  if (avisar && subiu) mec.atomicaAvisoNivel = nivel;
+  return nova;
+}
+/* Aviso curto da subida: espera a carta/loja/pause fechar para não
+   ficar escondido atrás do overlay de escolha de melhoria. */
+function mostrarAvisoAtomicaPendente() {
+  if (!mec.atomicaAvisoNivel || mec.pausado || pausadoUsuario || skinsAberto) return;
+  const nivel = mec.atomicaAvisoNivel;
+  mec.atomicaAvisoNivel = 0;
+  mostrarAviso('☢ Bomba atômica: ' + pct(chanceAtomicaPorNivel(nivel)) + ' por ataque',
+    'Nível ' + nivel + ' · +2% a cada nível que você passa', '#ff9a6a', 2.8);
+}
+
 function resetarMecanicas() {
   mec.danoMult = 1; mec.projeteis = 1; mec.areaMult = 1; mec.regen = 0;
   mec.imaRaio = 2.6; mec.velBonus = 0; mec.orbes = 0;
   mec.bonkChance = 0.30; mec.bonkAnim = 0;
   mec.atomicaPendente = 0; mec.atomicaFlash = 0; mec.radiacaoTempo = 0;
+  mec.atomicaAvisoNivel = 0; sincronizarChanceAtomica(false);
   mec.prevCdAtaque = pronto ? ler(17) : 0; mec.avisoPocaoEm = 0;
   avisoEspecial = null;
   skinsAberto = false; overlaySkins.hidden = true;
@@ -3204,6 +3236,7 @@ function ganharXP(valor) {
     escrever(5, ler(5) + 1);
     escrever(9, ler(9) + 14);
     escrever(8, Math.min(ler(9), ler(8) + 14));
+    sincronizarChanceAtomica(true);   // +2% de bomba atômica neste nível
     mec.prevNivel = ler(5);       // já contabilizado: não duplicar a carta
     mec.filaCartas++;
     const p = posJogador();
@@ -3357,7 +3390,7 @@ function executarBonk() {
   return true;
 }
 
-/* ---- bomba atômica (2% por ataque) ----
+/* ---- bomba atômica (2% no nível 1, +2% por nível) ----
    Aviso visual de 1s, depois explode: mata todos os monstros da tela
    (chefe e elite inclusos), tira 75% da vida ATUAL do jogador sem
    matar (fica pelo menos 1 de vida) e a radiação bloqueia a cura
@@ -3447,8 +3480,9 @@ function avisoPocaoBloqueada() {
     '#ff9aa6', 1.7);
   tom(200, 90, 0.18, 'square', 0.15);
 }
-/* Sorteio a cada ataque principal: primeiro a bomba (2%), senão o
-   bonk automático (30% base, sobe com cartas e loja). */
+/* Sorteio a cada ataque principal: primeiro a bomba (2% x nível,
+   sincronizada em mec.atomicaChance), senão o bonk automático
+   (30% base, sobe com cartas e loja). */
 function rolarEspeciaisDoAtaque(forcar) {
   if (ler(1) !== 0 || mec.atomicaPendente > 0) return false;
   if (forcar === 'atomica') return agendarBombaAtomica();
@@ -3557,7 +3591,9 @@ function abrirEscolhaCartas() {
   document.getElementById('escolha-titulo').textContent =
     mec.filaCartas > 1 ? 'Melhorias acumuladas!' : 'Subiu de nível!';
   document.getElementById('escolha-sub').textContent =
-    'Nível ' + ler(5) + ' · escolha uma melhoria' + (mec.filaCartas > 1 ? ' (' + mec.filaCartas + ' pendentes)' : '');
+    'Nível ' + ler(5) + ' · escolha uma melhoria' +
+    (mec.atomicaAvisoNivel ? ' · ☢ atômica ' + pct(mec.atomicaChance) + '/ataque' : '') +
+    (mec.filaCartas > 1 ? ' (' + mec.filaCartas + ' pendentes)' : '');
   const caixa = document.getElementById('cartas');
   caixa.innerHTML = '';
   cartasAtuais.forEach((carta, i) => {
@@ -3836,6 +3872,7 @@ function atualizarMecanicas(dt) {
     mec.filaCartas += ler(5) - mec.prevNivel;
     mec.prevNivel = ler(5);
   }
+  sincronizarChanceAtomica(true);   // chance da bomba = 2% x nível atual
   // nova onda: loja rápida (e baú a cada 3 ondas)
   if (ler(2) > mec.prevOnda) {
     mec.prevOnda = ler(2);
@@ -3847,6 +3884,7 @@ function atualizarMecanicas(dt) {
   }
   if (!mec.pausado && (mec.filaCartas > 0 || mec.lojaPendente)) processarFila();
   if (mec.pausado) return;
+  mostrarAvisoAtomicaPendente();
 
   // regeneração
   if (mec.regen > 0 && ler(8) < ler(9)) {
@@ -4001,6 +4039,7 @@ function desenharMecanicas(tempo) {
 window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP, resetarMecanicas, ler, escrever, posJogador, pausarJogo, retomarJogo, alternarPause, reiniciarJogo,
   SKINS, skinsDesbloqueadas, equiparSkin, desbloquearSkin, tentarDropSkin, abrirSkins, fecharSkins,
   rolarEspeciaisDoAtaque, agendarBombaAtomica, detonarBombaAtomica, inimigosNaTela, CARTAS, ITENS_LOJA, abrirLoja,
+  chanceAtomicaPorNivel, sincronizarChanceAtomica,
   get skinAtualId() { return skinAtualId; },
   get pausadoUsuario() { return pausadoUsuario; }, get comecou() { return comecou; } };
 
