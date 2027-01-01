@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07050a">
-<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: surtos de elites, modificadores de fase (explosões de fogo, chuva de gelo, névoa, sangue curandeiro e tempestade), rodízio de chefes a cada 5 ondas com Necromante caveirão que invoca 5 caveiras, dragões boss de fogo, gelo, raio, veneno e sombra, Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro Sem Cabeça e Lich do Covil, bonks elementais de fogo, gelo, raio, veneno e sombra que somam com o bonk base e sobem de chance só pegando talentos em cartas e na loja, skins colecionáveis e bomba atômica que sobe +2% por nível. Teclado e mouse no PC, joystick e botões no celular.">
+<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: surtos de elites, modificadores de fase (explosões de fogo, chuva de gelo, névoa, sangue curandeiro e tempestade), rodízio de chefes a cada 5 ondas com Necromante caveirão que invoca 5 caveiras, dragões boss de fogo, gelo, raio, veneno e sombra, Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro Sem Cabeça e Lich do Covil, bonks elementais de fogo, gelo, raio, veneno e sombra que somam com o bonk base e sobem de chance só pegando talentos em cartas e na loja, skins colecionáveis, bomba atômica que sobe +2% por nível e o Labirinto do Lobo em primeira pessoa: portal na onda 3 e a cada 5 ondas depois, lobão preto de terror recorrente que caça você entre tochas e névoa, apaga as tochas com o uivo e fica mais forte a cada derrota. Teclado e mouse no PC, joystick e botões no celular.">
 <title>Warlord: Blood and Stone</title>
 <style>
   html, body {
@@ -13,6 +13,39 @@
     font-family: Georgia, "Times New Roman", serif;
   }
   #jogo { display: block; width: 100vw; height: 100vh; cursor: none; touch-action: none; }
+  body.labirinto #jogo { cursor: crosshair; }
+  body.labirinto #btn-nova { display: none !important; }
+  /* botão de teste da fase em primeira pessoa, só no menu inicial */
+  #btn-testar-labirinto { display: none; }
+  body:not(.jogando):not(.morto):not(.labirinto) #btn-testar-labirinto {
+    display: flex; position: fixed; z-index: 7;
+    top: calc(env(safe-area-inset-top, 0px) + 16px); left: 50%; transform: translateX(-50%);
+    width: min(94vw, 560px); min-height: 56px; padding: 9px 18px; border-radius: 13px;
+    flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: linear-gradient(180deg, rgba(58,16,28,.96), rgba(24,6,14,.97));
+    border: 2px solid #e0475a; color: #fff3da; cursor: pointer;
+    font-family: Georgia, "Times New Roman", serif;
+    box-shadow: 0 0 26px rgba(224,71,90,.5), inset 0 1px 0 rgba(255,214,170,.35);
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    animation: pulso-botao 1.8s ease-in-out infinite;
+  }
+  #btn-testar-labirinto:hover { filter: brightness(1.25); }
+  #btn-testar-labirinto:active { transform: translateX(-50%) scale(.97); }
+  #btn-testar-labirinto:focus-visible { outline: 3px solid #ffd94d; outline-offset: 3px; }
+  #btn-testar-labirinto .teste-titulo {
+    font-size: clamp(14px, 4.2vw, 18px); font-weight: bold; letter-spacing: 1.2px; white-space: nowrap;
+  }
+  #btn-testar-labirinto .teste-sub { font-size: 12.5px; font-style: italic; color: #f0c9cd; }
+  @media (max-width: 560px) {
+    body:not(.jogando):not(.morto):not(.labirinto) #btn-testar-labirinto {
+      min-height: 48px; padding: 7px 10px; top: calc(env(safe-area-inset-top, 0px) + 10px);
+    }
+    #btn-testar-labirinto .teste-titulo { font-size: 13.5px; letter-spacing: .6px; }
+    #btn-testar-labirinto .teste-sub { font-size: 11.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body:not(.jogando):not(.morto):not(.labirinto) #btn-testar-labirinto { animation: none; }
+  }
   .so-leitor-tela {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -382,7 +415,16 @@ seguintes aumentam a chance dele, com todas as chances mostradas no HUD. Cada at
 detonar uma bomba atômica: a chance começa em 2% no nível 1 e aumenta mais 2% a cada nível
 que você passa (nível 2 com 4%, nível 3 com 6%, e assim por diante, mostrada no HUD). A bomba
 mata todos os monstros da tela, tira 75% da sua vida
-atual e bloqueia a cura com poções por 1 minuto. No PC: WASD move, mouse mira e ataca, Shift
+atual e bloqueia a cura com poções por 1 minuto. Na onda 3 um portal abre para o Labirinto do
+Lobo e o jogo muda para primeira pessoa num labirinto escuro de pedra com tochas, névoa,
+minimapa e bússola: o boss é um lobão preto de terror, de olhos brilhantes, que caça você pelos
+corredores, investe, morde e uiva apagando as tochas. Derrotando ele você ganha baú, ouro e
+chance de skin e volta à arena isométrica; o portal reaparece 5 ondas depois e o lobão volta
+mais forte a cada derrota, com contador de vitórias. No labirinto: WASD anda, arrastar o mouse
+olha, clique ataca, Shift corre e Espaço dá dash; no celular, joystick anda, arrastar a tela
+olha e o botão ATACAR golpeia. No menu inicial há um botão para testar o Labirinto do Lobo
+direto, em modo teste, sem precisar chegar na onda do portal: derrotando o lobão, morrendo ou
+saindo pelo pause, você volta ao menu. No PC: WASD move, mouse mira e ataca, Shift
 dash, Espaço nova, Q poção, V skins, P ou Esc pause. No celular: joystick virtual, mira
 automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pause no topo.</p>
 <canvas id="jogo"></canvas>
@@ -406,6 +448,7 @@ automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pau
       <button id="btn-pause-continuar" class="btn-pause-menu principal" type="button">▶&nbsp; CONTINUAR</button>
       <button id="btn-pause-reiniciar" class="btn-pause-menu" type="button">↻&nbsp; REINICIAR</button>
       <button id="btn-pause-skins" class="btn-pause-menu" type="button">✦&nbsp; SKINS DO HERÓI</button>
+      <button id="btn-pause-labirinto" class="btn-pause-menu" type="button" hidden>✕&nbsp; SAIR DO TESTE (MENU)</button>
       <button id="btn-pause-titulo" class="btn-pause-menu" type="button">⌂&nbsp; VOLTAR AO TÍTULO</button>
       <button id="btn-pause-som" class="btn-pause-menu" type="button">SOM: LIGADO</button>
     </div>
@@ -438,6 +481,10 @@ automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pau
     <p class="overlay-dica">V ou Esc para fechar · a skin equipada fica valendo na luta</p>
   </div>
 </div>
+<button id="btn-testar-labirinto" type="button" aria-label="Testar o Labirinto do Lobo em primeira pessoa, modo teste">
+  <span class="teste-titulo">🐺 TESTAR LABIRINTO DO LOBO (1ª PESSOA)</span>
+  <span class="teste-sub">modo teste: entre direto na fase e dê seu feedback</span>
+</button>
 <button id="btn-comecar" type="button">⚔&nbsp; COMEÇAR</button>
 <button id="btn-renascer" type="button">↻&nbsp; RENASCER</button>
 <div id="abertura-covil">
@@ -855,7 +902,14 @@ window.addEventListener('keydown', (ev) => {
 window.addEventListener('keyup', (ev) => teclas.delete(ev.code));
 window.addEventListener('blur', () => { teclas.clear(); mouse.esquerdo = false; mouse.direito = false; });
 
-canvas.addEventListener('mousemove', (ev) => { mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.dentro = true; });
+canvas.addEventListener('mousemove', (ev) => {
+  if (lab.ativo && mouse.esquerdo) {
+    lab.ang += (ev.clientX - mouse.x) * 0.0042;
+    lab.arrastoOlhar += Math.abs(ev.clientX - mouse.x) + Math.abs(ev.clientY - mouse.y);
+    if (lab.arrastoOlhar > 9) lab.olhando = true;   // arrastando p/ olhar não golpeia
+  }
+  mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.dentro = true;
+});
 canvas.addEventListener('mouseleave', () => { mouse.dentro = false; mouse.esquerdo = false; mouse.direito = false; });
 canvas.addEventListener('mousedown', (ev) => {
   if (ev.button === 0) mouse.esquerdo = true;
@@ -864,7 +918,7 @@ canvas.addEventListener('mousedown', (ev) => {
   primeiroInput();
 });
 window.addEventListener('mouseup', (ev) => {
-  if (ev.button === 0) mouse.esquerdo = false;
+  if (ev.button === 0) { mouse.esquerdo = false; lab.olhando = false; lab.arrastoOlhar = 0; }
   if (ev.button === 2) mouse.direito = false;
 });
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -970,13 +1024,25 @@ canvas.addEventListener('pointerdown', (ev) => {
     ativarModoToque(); primeiroInput();
   }
 });
+canvas.addEventListener('pointerdown', (ev) => {
+  if (lab.ativo && (ev.pointerType === 'touch' || ev.pointerType === 'pen') && lab.olharId === null) {
+    lab.olharId = ev.pointerId; lab.olharX = ev.clientX; lab.olharY = ev.clientY;
+  }
+});
 canvas.addEventListener('pointermove', (ev) => {
+  if (lab.ativo && ev.pointerId === lab.olharId) {
+    lab.ang += (ev.clientX - lab.olharX) * 0.0052;
+    lab.olharX = ev.clientX; lab.olharY = ev.clientY;
+  }
   if (ev.pointerType === 'mouse' && modoToque) {
     modoToque = false;
     document.body.classList.remove('toque');
     soltarJoystick(); toque.ataque = false;
   }
 });
+for (const tipoEv of ['pointerup', 'pointercancel']) {
+  canvas.addEventListener(tipoEv, (ev) => { if (ev.pointerId === lab.olharId) lab.olharId = null; });
+}
 document.addEventListener('gesturestart', (ev) => ev.preventDefault());
 window.addEventListener('orientationchange', () => setTimeout(redimensionar, 120));
 
@@ -984,8 +1050,8 @@ window.addEventListener('orientationchange', () => setTimeout(redimensionar, 120
 let ultimoEstadoBotoes = '';
 function atualizarBotoesMobile() {
   if (!modoToque || !pronto) return;
-  const cdA = clamp(ler(17) / Math.max(1, cdMax.ataque), 0, 1);
-  const cdD = clamp(ler(18) / Math.max(1, cdMax.dash), 0, 1);
+  const cdA = lab.ativo ? clamp(lab.ataqueCd / 0.42, 0, 1) : clamp(ler(17) / Math.max(1, cdMax.ataque), 0, 1);
+  const cdD = lab.ativo ? clamp(lab.dashCd / 1.6, 0, 1) : clamp(ler(18) / Math.max(1, cdMax.dash), 0, 1);
   const cdN = clamp(ler(19) / Math.max(1, cdMax.nova), 0, 1);
   const radiacao = Math.ceil(mec.radiacaoTempo);
   const chave = cdA.toFixed(2) + '/' + cdD.toFixed(2) + '/' + cdN.toFixed(2) + '/' + ler(12) + '/' + radiacao;
@@ -1753,11 +1819,12 @@ function tentarDropSkin(fonte) {
   const bloqueadas = SKINS.filter(s => !skinsDesbloqueadas.has(s.id));
   if (!bloqueadas.length) return 'completa';
   const chance = fonte === 'chefe' ? 1 : fonte === 'elite' ? 0.55
-    : fonte === 'surto' ? 0.40 : fonte === 'eliteMenor' ? 0.20 : 0.25;
+    : fonte === 'lobo' ? 0.65 : fonte === 'surto' ? 0.40 : fonte === 'eliteMenor' ? 0.20 : 0.25;
   if (Math.random() >= chance) return null;
   const skin = sortearSkinBloqueada();
   if (!skin) return null;
   const origem = fonte === 'chefe' ? 'baú do chefe' : fonte === 'elite' ? 'baú de elite'
+    : fonte === 'lobo' ? 'baú do Labirinto do Lobo'
     : fonte === 'surto' ? 'baú do surto de elites' : fonte === 'eliteMenor' ? 'caveira elite do Necromante' : 'baú da onda';
   return desbloquearSkin(skin.id, origem, true);
 }
@@ -2885,6 +2952,7 @@ function desenharTitulo(tempo) {
     ['Bonk elemental', 'talentos sobem cada chance'],
     ['Fases mutantes', 'fogo · gelo · névoa · raios'],
     ['PAUSE', 'pausar / continuar a luta'],
+    ['Portal do Lobo', 'onda 3: labirinto em 1ª pessoa'],
     ['Gemas e ouro', 'coleta, cartas e loja']
   ] : [
     ['W A S D', 'mover · correr sem parar acelera'],
@@ -2897,6 +2965,7 @@ function desenharTitulo(tempo) {
     ['Surtos e fases', 'levas de elites · fogo, gelo, névoa, sangue, tempestade'],
     ['Chefes a cada 5', 'necromante, dragões elementais e mais 5'],
     ['Bonks elementais', 'fogo, gelo, raio, veneno e sombra via talentos'],
+    ['Portal do Lobo', 'onda 3: labirinto em 1ª pessoa, boss recorrente'],
     ['Baús e loja', 'skins colecionáveis · gemas = nível']
   ];
   const largPainel = Math.min(540, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = yDiv + 58;
@@ -3104,6 +3173,9 @@ function desenharCosmeticos() {
      Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro
      Sem Cabeça, Lich do Covil e o chefe original
    - loja rápida entre ondas, comprando com o ouro coletado
+   - Labirinto do Lobo: portal na onda 3 (e 5 ondas após cada vitória)
+     muda o jogo para primeira pessoa; lobão preto recorrente, mais
+     forte a cada derrota, com contador de vitórias na sessão
    A simulação Blood continua dona de movimento base, IA, ondas, dano
    do ataque principal e drops dela. Esta camada escreve no estado
    compartilhado (hp/xp/ouro/posições) para aplicar o resto.
@@ -3158,6 +3230,26 @@ const raiosVisuais = []; // {x1,y1,x2,y2,vida,vidaMax,cor} cadeia do bonk de rai
 let orbeAngulo = 0;
 let hitstop = 0;        // congelamento curtinho no impacto do bonk
 
+/* ---- Labirinto do Lobo (primeira pessoa, boss recorrente) ----
+   Portal surge na onda 3 e volta 5 ondas depois de cada vitória.
+   Dentro, a simulação isométrica congela e este estado manda:
+   raycasting em canvas, lobão preto caçando pelos corredores. */
+const lab = {
+  ativo: false, portal: null, proximaOndaPortal: 3, modoTeste: false,
+  derrotas: 0, visitas: 0,
+  grade: [], larg: 19, alt: 19, tochas: [], itens: [], explorado: new Set(),
+  px: 1.5, py: 1.5, ang: 0, bob: 0, dashDirX: 1, dashDirY: 0,
+  lobo: { x: 17.5, y: 17.5, hp: 1, hpMax: 1, estado: 'cacando', timer: 0,
+    caminho: [], pathTimer: 0, flash: 0, anim: 0, mordidaCd: 0, uivoCd: 9,
+    investidaCd: 6, dirX: -1, dirY: 0, limiar: 0.66, lento: 0,
+    dot: 0, dotDps: 0, dotCor: '#ff8c42', alvoFuga: null },
+  ataqueCd: 0, ataqueAnim: 0, dashCd: 0, dashTempo: 0, pocaoCd: 0,
+  tochasApagadas: 0, revelarLobo: 0, tremor: 0, danoFlash: 0,
+  intro: 0, vitoria: 0, batimento: 0, rosnadoCd: 0,
+  olharId: null, olharX: 0, olharY: 0, olhando: false, arrastoOlhar: 0,
+  flutuantes: [], profundidade: [], texturas: null, spriteLobo: null, spriteLoboFlash: null
+};
+
 /* Chance da bomba atômica derivada do nível: começa em 2% no nível 1
    e sobe mais 2% a cada nível que passa (2 = 4%, 3 = 6%, ...),
    com teto de 100%. mec.atomicaChance é o valor vigente no sorteio
@@ -3209,6 +3301,9 @@ function resetarMecanicas() {
   zonas.length = 0; tirosBoss.length = 0;
   mec.autoIntervalo = 0.85;
   mec.filaCartas = 0; mec.lojaPendente = false; mec.pausado = false;
+  lab.ativo = false; lab.portal = null; lab.proximaOndaPortal = 3; lab.modoTeste = false;
+  lab.vitoria = 0; lab.intro = 0; lab.flutuantes.length = 0;
+  document.body.classList.remove('labirinto');
   mec.prevSlots = null; mec.dashAnterior = false;
   gemas.length = 0; moedas.length = 0; tirosAuto.length = 0; baus.length = 0;
   fecharOverlays();
@@ -5238,8 +5333,16 @@ function pausarJogo() {
   mec.pausado = true;
   acumulador = 0;
   tirarFoto();   // desenho parado exatamente no estado atual, sem voltar um tick
-  document.getElementById('pause-sub').textContent =
-    'Onda ' + ler(2) + ' · Nível ' + ler(5) + ' · ' + formatarTempo(ler(27)) + ' de batalha' +
+  document.getElementById('btn-pause-labirinto').hidden = !(lab.ativo && lab.modoTeste);
+  document.getElementById('pause-sub').textContent = lab.ativo
+    ? (lab.modoTeste
+      ? '🧪 MODO TESTE · Labirinto do Lobo · vida do lobão ' +
+        Math.max(0, Math.ceil(lab.lobo.hp)) + '/' + lab.lobo.hpMax +
+        '. Saia pelo botão abaixo quando quiser.'
+      : 'Labirinto do Lobo · visita ' + lab.visitas + ' · lobão derrotado ' + lab.derrotas +
+        (lab.derrotas === 1 ? ' vez' : ' vezes') + ' · vida do lobão ' +
+        Math.max(0, Math.ceil(lab.lobo.hp)) + '/' + lab.lobo.hpMax + '. Ele espera no escuro.')
+    : 'Onda ' + ler(2) + ' · Nível ' + ler(5) + ' · ' + formatarTempo(ler(27)) + ' de batalha' +
     (mec.modificador ? ' · ' + mec.modificador.icone + ' ' + mec.modificador.nome : '') +
     (mec.bossAtual ? ' · ' + mec.bossAtual.def.icone + ' ' + mec.bossAtual.def.nome : '') +
     '. Nada se move sem você.';
@@ -5375,6 +5478,7 @@ function atualizarMecanicas(dt) {
   if (mec.prevEstado === 1 && ler(1) === 0) resetarMecanicas();
   mec.prevEstado = ler(1);
   if (ler(1) === 1) { mec.pausado = false; fecharOverlays(); encerrarPauseUsuario(); return; }
+  if (lab.ativo) { if (dt > 0) atualizarLabirinto(dt); return; }
 
   detectarMortes();
 
@@ -5396,6 +5500,8 @@ function atualizarMecanicas(dt) {
   }
   if (!mec.pausado && (mec.filaCartas > 0 || mec.lojaPendente)) processarFila();
   if (mec.pausado) return;
+  atualizarPortalLobo(dt);
+  if (lab.ativo) return;   // entrou no portal: a arena congela
   mostrarAvisoAtomicaPendente();
 
   // regeneração
@@ -5507,6 +5613,7 @@ function desenharItensChao(tempo) {
   }
 }
 function desenharMecanicas(tempo) {
+  desenharPortalLobo(tempo);
   // projéteis da arma automática
   for (const t of tirosAuto) {
     const p = paraTela(t.x, t.y, 34 * (escala / 44));
@@ -5548,6 +5655,1455 @@ function desenharMecanicas(tempo) {
   }
 }
 
+
+/* =====================================================================
+   LABIRINTO DO LOBO — mapa em primeira pessoa, boss recorrente.
+   Portal na onda 3 e de volta 5 ondas após cada vitória. Dentro, a
+   arena isométrica congela: raycasting em canvas com paredes de pedra
+   texturizadas, tochas, névoa, minimapa e bússola. O lobão preto de
+   terror caça o jogador pelos corredores (BFS), investe, morde e uiva
+   apagando as tochas. Derrotado, rende baú, ouro e chance de skin e o
+   jogo volta ao isométrico; a cada derrota ele retorna mais forte,
+   com contador de vitórias. Morrer lá dentro cai no fluxo normal de
+   morte e renascimento.
+   Controles: WASD anda, arrastar o mouse olha, clique ataca, Shift
+   corre, Espaço dash, Q poção. Celular: joystick anda, arrastar a
+   tela olha, ATACAR golpeia, DASH avança, POÇÃO cura.
+   ===================================================================== */
+function somUivo(forca) {
+  const v = 0.20 * (forca || 1);
+  tom(392, 784, 0.85, 'sine', v);
+  tom(784, 587, 1.15, 'sine', v * 0.92, 0.78);
+  tom(587, 330, 0.9, 'sine', v * 0.7, 1.8);
+  tom(784, 1175, 0.7, 'triangle', v * 0.35, 0.1);
+  ruido(2.4, 500, v * 0.35, 0, 'bandpass');
+}
+function somRosnado() {
+  tom(82, 55, 0.55, 'sawtooth', 0.16);
+  tom(123, 74, 0.5, 'square', 0.07, 0.05);
+  ruido(0.5, 380, 0.14);
+}
+function somMordidaLab() {
+  ruido(0.14, 2600, 0.26, 0, 'bandpass');
+  tom(240, 60, 0.18, 'sawtooth', 0.18);
+}
+function somEspadaLab() { ruido(0.16, 3400, 0.13, 0, 'bandpass'); }
+
+function diferencaAngulo(a, b) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+function paredeLab(cx, cy) {
+  if (cx < 0 || cy < 0 || cx >= lab.larg || cy >= lab.alt) return true;
+  return lab.grade[cy * lab.larg + cx] === 1;
+}
+function colideLab(x, y, r) {
+  return paredeLab(Math.floor(x - r), Math.floor(y - r)) ||
+    paredeLab(Math.floor(x + r), Math.floor(y - r)) ||
+    paredeLab(Math.floor(x - r), Math.floor(y + r)) ||
+    paredeLab(Math.floor(x + r), Math.floor(y + r));
+}
+function moverLab(ent, dx, dy, r) {
+  let moveuX = false, moveuY = false;
+  if (!colideLab(ent.x + dx, ent.y, r)) { ent.x += dx; moveuX = true; }
+  if (!colideLab(ent.x, ent.y + dy, r)) { ent.y += dy; moveuY = true; }
+  return moveuX || moveuY;
+}
+function linhaVisaoLab(x1, y1, x2, y2) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const passos = Math.max(1, Math.ceil(dist / 0.08));
+  for (let i = 1; i < passos; i++) {
+    const t = i / passos;
+    if (paredeLab(Math.floor(x1 + (x2 - x1) * t), Math.floor(y1 + (y2 - y1) * t))) return false;
+  }
+  return true;
+}
+function distanciasLab(sx, sy) {
+  const dist = new Map(), prev = new Map();
+  const fila = [[sx, sy]];
+  dist.set(sy * lab.larg + sx, 0);
+  while (fila.length) {
+    const [cx, cy] = fila.shift();
+    const d = dist.get(cy * lab.larg + cx);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy, chave = ny * lab.larg + nx;
+      if (paredeLab(nx, ny) || dist.has(chave)) continue;
+      dist.set(chave, d + 1);
+      prev.set(chave, cy * lab.larg + cx);
+      fila.push([nx, ny]);
+    }
+  }
+  return { dist, prev };
+}
+function caminhoLab(sx, sy, tx, ty) {
+  if (sx === tx && sy === ty) return [];
+  const { dist, prev } = distanciasLab(sx, sy);
+  let chave = ty * lab.larg + tx;
+  if (!dist.has(chave)) return [];
+  const celulas = [];
+  while (chave !== sy * lab.larg + sx) {
+    celulas.push({ x: (chave % lab.larg) + 0.5, y: Math.floor(chave / lab.larg) + 0.5 });
+    chave = prev.get(chave);
+    if (chave === undefined) return [];
+  }
+  return celulas.reverse();
+}
+function celulaMaisLongeLab(px, py) {
+  const { dist } = distanciasLab(Math.floor(px), Math.floor(py));
+  let melhor = { x: 1.5, y: 1.5 }, maior = -1;
+  for (const [chave, d] of dist) {
+    if (d > maior) {
+      maior = d;
+      melhor = { x: (chave % lab.larg) + 0.5, y: Math.floor(chave / lab.larg) + 0.5 };
+    }
+  }
+  return melhor;
+}
+
+/* Texturas de pedra desenhadas uma vez: tijolos, rachaduras e manchas. */
+function gerarTexturasLab() {
+  if (lab.texturas) return lab.texturas;
+  const variantes = [
+    { base: '#2b2536', tijolo: '#372f46', junta: '#171221', mancha: 'rgba(20,14,28,0.5)' },
+    { base: '#28202e', tijolo: '#352a3a', junta: '#150f1a', mancha: 'rgba(90,16,26,0.42)' },
+    { base: '#232a2c', tijolo: '#2f3836', junta: '#121818', mancha: 'rgba(46,84,52,0.4)' }
+  ];
+  lab.texturas = variantes.map((v, vi) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = v.base; g.fillRect(0, 0, 256, 256);
+    const altFileira = 42;
+    for (let f = 0; f * altFileira < 256; f++) {
+      const y = f * altFileira;
+      const desloc = (f % 2) * 52;
+      for (let x = -104; x < 256; x += 104) {
+        const bx = x + desloc;
+        const tom = 0.88 + hash2(bx / 13 + vi * 7, f * 3 + vi) * 0.26;
+        g.fillStyle = v.tijolo;
+        g.globalAlpha = tom;
+        g.fillRect(bx + 3, y + 3, 98, altFileira - 6);
+        g.globalAlpha = 0.35;
+        g.fillStyle = '#ffffff';
+        g.fillRect(bx + 3, y + 3, 98, 3);
+        g.globalAlpha = 0.4;
+        g.fillStyle = '#000000';
+        g.fillRect(bx + 3, y + altFileira - 7, 98, 4);
+        g.globalAlpha = 1;
+      }
+      g.fillStyle = v.junta;
+      g.fillRect(0, y, 256, 3);
+    }
+    for (let i = 0; i < 900; i++) {
+      const x = hash2(i * 3 + vi * 101, i * 7) * 256;
+      const y = hash2(i * 11, i * 5 + vi * 57) * 256;
+      g.fillStyle = i % 3 ? 'rgba(0,0,0,0.22)' : 'rgba(255,240,210,0.10)';
+      g.fillRect(x, y, 2.4, 2.4);
+    }
+    g.strokeStyle = 'rgba(8,5,12,0.65)';
+    g.lineWidth = 1.6;
+    for (let i = 0; i < 5; i++) {
+      let x = hash2(i * 31 + vi, 9) * 256, y = hash2(4, i * 17 + vi) * 120;
+      g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < 6; s++) {
+        x += (hash2(i * 7 + s, vi) - 0.5) * 44;
+        y += 16 + hash2(s, i + vi) * 22;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = hash2(i * 43, vi * 3 + 1) * 256, y = 150 + hash2(vi, i * 29) * 106;
+      const grad = g.createRadialGradient(x, y, 2, x, y, 34 + hash2(i, vi) * 40);
+      grad.addColorStop(0, v.mancha);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(x - 80, y - 80, 160, 160);
+    }
+    return c;
+  });
+  return lab.texturas;
+}
+
+/* O lobão preto de terror: sprite desenhado em canvas, de frente,
+   pelagem eriçada, presas e olhos vermelhos brilhantes. */
+function desenharSpriteLobo(flash) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const pelo = flash ? '#e8e2f2' : '#0d0b12';
+  const pelo2 = flash ? '#cfc4e2' : '#1b1624';
+  const pelo3 = flash ? '#ffffff' : '#2c2338';
+  const detalhe = flash ? '#8a7aa8' : '#4a3d5e';
+  const pol = (pontos, cor) => {
+    g.beginPath();
+    g.moveTo(pontos[0][0], pontos[0][1]);
+    for (let i = 1; i < pontos.length; i++) g.lineTo(pontos[i][0], pontos[i][1]);
+    g.closePath(); g.fillStyle = cor; g.fill();
+  };
+  const el = (x, y, rx, ry, cor) => {
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    g.fillStyle = cor; g.fill();
+  };
+  // cauda eriçada à direita
+  pol([[352, 330], [452, 268], [472, 210], [430, 300], [468, 330], [396, 392], [356, 384]], pelo2);
+  // pernas traseiras e dianteiras com garras
+  for (const [x, larg] of [[150, 58], [304, 58], [196, 46], [272, 46]]) {
+    pol([[x, 356], [x + larg, 356], [x + larg - 6, 468], [x + 8, 468]], pelo);
+    for (let d = 0; d < 3; d++) {
+      pol([[x + 4 + d * 17, 466], [x + 16 + d * 17, 466], [x + 12 + d * 17, 492]],
+        flash ? '#ffffff' : '#d8cdb2');
+    }
+  }
+  // corpo maciço com juba eriçada
+  const corpo = [];
+  for (let i = 0; i <= 28; i++) {
+    const ang = i / 28 * Math.PI * 2;
+    const raio = 1 + (i % 2 ? 0.10 : -0.03);
+    corpo.push([256 + Math.cos(ang) * 134 * raio, 322 + Math.sin(ang) * 124 * raio]);
+  }
+  pol(corpo, pelo);
+  el(256, 330, 108, 92, pelo2);
+  // peito com pelos em espiga
+  for (let i = 0; i < 9; i++) {
+    const x = 182 + i * 19;
+    pol([[x, 318], [x + 15, 318], [x + 7, 398 + (i % 3) * 16]], i % 2 ? pelo3 : pelo);
+  }
+  // ombros
+  el(158, 300, 44, 62, pelo2);
+  el(354, 300, 44, 62, pelo2);
+  // cabeça grande
+  const cabeca = [];
+  for (let i = 0; i <= 24; i++) {
+    const ang = i / 24 * Math.PI * 2;
+    const raio = 1 + (i % 2 ? 0.16 : -0.04);
+    cabeca.push([256 + Math.cos(ang) * 98 * raio, 178 + Math.sin(ang) * 102 * raio]);
+  }
+  pol(cabeca, pelo);
+  el(256, 184, 74, 82, pelo2);
+  // orelhas pontudas
+  pol([[176, 128], [158, 22], [226, 92]], pelo);
+  pol([[336, 128], [354, 22], [286, 92]], pelo);
+  pol([[182, 112], [172, 52], [212, 94]], flash ? '#e8b8c8' : '#5e2432');
+  pol([[330, 112], [340, 52], [300, 94]], flash ? '#e8b8c8' : '#5e2432');
+  // sobrancelhas ferozes e cicatriz
+  pol([[182, 138], [238, 158], [234, 172], [186, 156]], pelo3);
+  pol([[330, 138], [274, 158], [278, 172], [326, 156]], pelo3);
+  g.strokeStyle = flash ? '#c22e3d' : '#8a2432';
+  g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(316, 116); g.lineTo(300, 168); g.stroke();
+  // olhos brilhantes
+  for (const x of [214, 298]) {
+    const grad = g.createRadialGradient(x, 168, 2, x, 168, 34);
+    grad.addColorStop(0, 'rgba(255,90,60,0.95)');
+    grad.addColorStop(0.35, 'rgba(220,30,40,0.55)');
+    grad.addColorStop(1, 'rgba(160,10,25,0)');
+    g.fillStyle = grad;
+    g.fillRect(x - 36, 132, 72, 72);
+    el(x, 168, 13, 10, flash ? '#ff2a3c' : '#ff3b30');
+    el(x, 168, 5, 8, '#1a0206');
+    el(x - 3, 164, 2.6, 2.6, '#ffe9d8');
+  }
+  // focinho e mandíbula aberta
+  pol([[212, 194], [300, 194], [288, 272], [224, 272]], pelo3);
+  el(256, 206, 30, 17, flash ? '#5e4a6e' : '#050308');
+  el(244, 200, 8, 5, 'rgba(255,255,255,0.35)');
+  pol([[214, 252], [298, 252], [284, 322], [228, 322]], flash ? '#7a2432' : '#3d0a14');
+  el(256, 300, 30, 16, flash ? '#c22e3d' : '#7a1626');
+  // presas superiores e inferiores
+  for (const [x, comp] of [[222, 46], [244, 30], [268, 30], [290, 46]]) {
+    pol([[x - 8, 254], [x + 8, 254], [x, 254 + comp]], '#f2e8d2');
+  }
+  for (const [x, comp] of [[234, 30], [256, 22], [278, 30]]) {
+    pol([[x - 7, 320], [x + 7, 320], [x, 320 - comp]], '#e8dcc0');
+  }
+  // fios de pelo e baba
+  g.strokeStyle = detalhe;
+  g.lineWidth = 3;
+  for (let i = 0; i < 46; i++) {
+    const x = 120 + hash2(i * 3, 7) * 272;
+    const y = 96 + hash2(11, i * 5) * 320;
+    g.globalAlpha = 0.25 + hash2(i, 3) * 0.4;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (hash2(i, 9) - 0.5) * 26, y + 20 + hash2(i, 13) * 26);
+    g.stroke();
+  }
+  g.globalAlpha = 0.75;
+  g.strokeStyle = 'rgba(190,225,255,0.8)';
+  g.lineWidth = 2.4;
+  for (const x of [226, 286]) {
+    g.beginPath(); g.moveTo(x, 292); g.lineTo(x + 3, 330); g.stroke();
+    el(x + 3, 334, 3.4, 5, 'rgba(190,225,255,0.85)');
+  }
+  g.globalAlpha = 1;
+  return c;
+}
+function garantirSpritesLobo() {
+  if (!lab.spriteLobo) {
+    lab.spriteLobo = desenharSpriteLobo(false);
+    lab.spriteLoboFlash = desenharSpriteLobo(true);
+  }
+}
+
+function gerarLabirinto() {
+  lab.larg = 19; lab.alt = 19;
+  lab.grade = new Array(lab.larg * lab.alt).fill(1);
+  const pilha = [[1, 1]];
+  lab.grade[1 * lab.larg + 1] = 0;
+  const visitadas = new Set([1 * lab.larg + 1]);
+  while (pilha.length) {
+    const [cx, cy] = pilha[pilha.length - 1];
+    const vizinhos = [];
+    for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx > 0 && ny > 0 && nx < lab.larg - 1 && ny < lab.alt - 1 &&
+          !visitadas.has(ny * lab.larg + nx)) vizinhos.push([nx, ny, dx, dy]);
+    }
+    if (!vizinhos.length) { pilha.pop(); continue; }
+    const [nx, ny, dx, dy] = vizinhos[Math.floor(Math.random() * vizinhos.length)];
+    lab.grade[(cy + dy / 2) * lab.larg + (cx + dx / 2)] = 0;
+    lab.grade[ny * lab.larg + nx] = 0;
+    visitadas.add(ny * lab.larg + nx);
+    pilha.push([nx, ny]);
+  }
+  // atalhos: derruba algumas paredes para o lobão circular e emboscar
+  let derrubadas = 0, tentativas = 0;
+  while (derrubadas < 16 && tentativas++ < 300) {
+    const x = 1 + Math.floor(Math.random() * (lab.larg - 2));
+    const y = 1 + Math.floor(Math.random() * (lab.alt - 2));
+    if (!paredeLab(x, y)) continue;
+    const horizontal = !paredeLab(x - 1, y) && !paredeLab(x + 1, y);
+    const vertical = !paredeLab(x, y - 1) && !paredeLab(x, y + 1);
+    if (horizontal || vertical) {
+      lab.grade[y * lab.larg + x] = 0;
+      derrubadas++;
+    }
+  }
+  lab.px = 1.5; lab.py = 1.5;
+  lab.ang = !paredeLab(2, 1) ? 0 : Math.PI / 2;
+  // tochas nas paredes dos corredores
+  lab.tochas = [];
+  for (let y = 1; y < lab.alt - 1 && lab.tochas.length < 30; y++) {
+    for (let x = 1; x < lab.larg - 1 && lab.tochas.length < 30; x++) {
+      if (!paredeLab(x, y) || hash2(x * 7 + lab.visitas, y * 13) > 0.20) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!paredeLab(x + dx, y + dy)) {
+          lab.tochas.push({ x: x + 0.5 + dx * 0.40, y: y + 0.5 + dy * 0.40,
+            semente: hash2(x, y) * 10 });
+          break;
+        }
+      }
+    }
+  }
+  // uma tocha garantida perto da entrada, para a primeira vista ter fogo
+  for (const [tx, ty, dx, dy] of [[2, 1, -1, 0], [1, 2, 0, -1], [0, 1, 1, 0], [1, 0, 0, 1]]) {
+    if (paredeLab(tx, ty)) {
+      lab.tochas.push({ x: tx + 0.5 + dx * 0.40, y: ty + 0.5 + dy * 0.40, semente: 1.7 });
+      break;
+    }
+  }
+  // itens escondidos: poção, ouro e gema
+  lab.itens = [];
+  const { dist } = distanciasLab(1, 1);
+  const longe = [];
+  for (const [chave, d] of dist) if (d >= 7) longe.push(chave);
+  const tipos = ['pocao', 'ouro', 'gema', 'pocao'];
+  for (const tipo of tipos) {
+    if (!longe.length) break;
+    const chave = longe.splice(Math.floor(Math.random() * longe.length), 1)[0];
+    lab.itens.push({ tipo, x: (chave % lab.larg) + 0.5, y: Math.floor(chave / lab.larg) + 0.5,
+      tempo: Math.random() * 6 });
+  }
+  lab.explorado = new Set();
+}
+
+function entrarLabirinto() {
+  if (!pronto || !comecou || ler(1) !== 0 || lab.ativo || aberturaAtiva) return false;
+  if (!overlayEscolha.hidden || !overlayLoja.hidden || skinsAberto || pausadoUsuario) return false;
+  gerarTexturasLab();
+  garantirSpritesLobo();
+  if (!lab.modoTeste) lab.visitas++;
+  gerarLabirinto();
+  const onda = ler(2), nivel = ler(5);
+  const toca = celulaMaisLongeLab(lab.px, lab.py);
+  const hpMax = Math.round((500 + onda * 42 + nivel * 34) * (1 + lab.derrotas * 0.42));
+  lab.lobo = {
+    x: toca.x, y: toca.y, hp: hpMax, hpMax,
+    estado: 'cacando', timer: 0, caminho: [], pathTimer: 0, flash: 0, anim: 0,
+    mordidaCd: 0, uivoCd: 7 + Math.random() * 3, investidaCd: 5,
+    dirX: -1, dirY: 0, limiar: 0.66, lento: 0, dot: 0, dotDps: 0,
+    dotCor: '#ff8c42', alvoFuga: null,
+    velBase: 2.02 + Math.min(0.55, lab.derrotas * 0.07) + Math.min(0.25, onda * 0.008),
+    danoMordida: 13 + onda * 0.7 + lab.derrotas * 3
+  };
+  lab.ativo = true;
+  lab.portal = null;
+  lab.intro = 3.4;
+  lab.vitoria = 0;
+  lab.ataqueCd = 0; lab.ataqueAnim = 0; lab.dashCd = 0; lab.dashTempo = 0; lab.pocaoCd = 0;
+  lab.tochasApagadas = 0; lab.revelarLobo = 3; lab.tremor = 0.35; lab.danoFlash = 0;
+  lab.flutuantes.length = 0;
+  lab.olharId = null;
+  mouse.esquerdo = false; mouse.direito = false;
+  toque.ataque = false;
+  toque.dashPendente = toque.novaPendente = toque.pocaoPendente = false;
+  document.body.classList.add('labirinto');
+  iniciarAudio();
+  somUivo(1);
+  tom(98, 49, 1.1, 'sawtooth', 0.22);
+  return true;
+}
+
+function sairLabirintoVitoria() {
+  if (lab.modoTeste) {
+    // teste não rende recompensa nem conta no contador: volta ao menu
+    lab.ativo = false;
+    lab.vitoria = 0;
+    document.body.classList.remove('labirinto');
+    reiniciarJogo(true);
+    mostrarAviso('🧪 Teste concluído: lobão derrotado!',
+      'Você voltou ao menu. Conte o que achou da fase em primeira pessoa',
+      '#7ee787', 5.4,
+      'No jogo normal o portal abre na onda 3 e o lobão é recorrente');
+    somNivel();
+    return;
+  }
+  const vitoriasAntes = lab.derrotas;
+  lab.derrotas++;
+  lab.ativo = false;
+  lab.vitoria = 0;
+  lab.proximaOndaPortal = ler(2) + 5;
+  document.body.classList.remove('labirinto');
+  const ouro = 90 + vitoriasAntes * 55 + ler(2) * 9;
+  escrever(4, ler(4) + ouro);
+  escrever(3, ler(3) + 1);
+  escrever(30, ler(30) + 500 + vitoriasAntes * 250);
+  const p = posJogador();
+  baus.push({ x: clamp(p.x + 1.7, -ARENA + 2, ARENA - 2),
+    y: clamp(p.y + 1.2, -ARENA + 2, ARENA - 2), tempo: 0, fonte: 'lobo' });
+  ganharXP(55 + ler(2) * 6 + vitoriasAntes * 20);
+  explosao(p.x, p.y, '#ff5a6a', 70, 4.2, 3.6, 1.0);
+  aneis.push({ x: p.x, y: p.y, r: 0.3, vida: 0, vidaMax: 0.9, cor: '255,90,106' });
+  mostrarAviso('🐺 Lobão preto derrotado! x' + lab.derrotas,
+    '+' + ouro + ' de ouro · baú do labirinto no chão: poção, carta e 65% de skin',
+    '#ff8a96', 5.2,
+    'O portal volta na onda ' + lab.proximaOndaPortal + ' e ele retorna mais forte');
+  somNivel();
+  somUivo(0.45);
+}
+function sairLabirintoMorte() {
+  if (lab.modoTeste) {
+    lab.ativo = false;
+    lab.vitoria = 0;
+    document.body.classList.remove('labirinto');
+    reiniciarJogo(true);
+    mostrarAviso('🧪 O lobão te pegou no teste',
+      'Você voltou ao menu. Tente de novo e conte o que achou',
+      '#ff8a96', 5.0,
+      'No jogo normal o portal abre na onda 3 e o lobão é recorrente');
+    return;
+  }
+  lab.ativo = false;
+  lab.portal = null;
+  lab.vitoria = 0;
+  document.body.classList.remove('labirinto');
+  somMorteJogador();
+}
+
+/* Modo teste pelo menu inicial: entra direto na fase em primeira
+   pessoa para o jogador testar e dar feedback, sem esperar o portal
+   da onda 3. Derrotar, morrer ou sair pelo pause volta ao menu,
+   sem recompensa e sem mexer no contador do boss recorrente. */
+function entrarLabirintoTeste() {
+  if (!pronto || aberturaAtiva || lab.ativo || comecou) return false;
+  lab.modoTeste = true;
+  primeiroInput();
+  if (!entrarLabirinto()) {
+    lab.modoTeste = false;
+    comecou = false;
+    return false;
+  }
+  return true;
+}
+function sairTesteLabirinto() {
+  if (!lab.ativo || !lab.modoTeste) return false;
+  lab.ativo = false;
+  lab.vitoria = 0;
+  document.body.classList.remove('labirinto');
+  reiniciarJogo(true);
+  mostrarAviso('🧪 Você saiu do teste',
+    'Voltou ao menu. Conte o que achou da fase em primeira pessoa',
+    '#ffd94d', 4.8,
+    'No jogo normal o portal abre na onda 3 e o lobão é recorrente');
+  return true;
+}
+document.getElementById('btn-testar-labirinto').addEventListener('click', (ev) => {
+  iniciarAudio();
+  entrarLabirintoTeste();
+  ev.currentTarget.blur();
+});
+document.getElementById('btn-pause-labirinto').addEventListener('click', (ev) => {
+  sairTesteLabirinto();
+  ev.currentTarget.blur();
+});
+
+function flutuanteLab(txt, cor, tamanho) {
+  lab.flutuantes.push({ txt, cor: cor || '#fff3da', tamanho: tamanho || 21,
+    vida: 0, vidaMax: 1.05, xoff: (Math.random() - 0.5) * 90 });
+}
+function danificarLobo(dano, opcoes) {
+  opcoes = opcoes || {};
+  const lobo = lab.lobo;
+  if (!lab.ativo || lobo.estado === 'morto' || dano <= 0) return 0;
+  lobo.hp -= dano;
+  lobo.flash = 0.14;
+  if (!opcoes.silencioso) {
+    flutuanteLab((opcoes.rotulo ? opcoes.rotulo + ' ' : '') + Math.round(dano),
+      opcoes.cor || '#ffd9a0', opcoes.bonk ? 30 : 21);
+    somHit(!!opcoes.bonk);
+    if (opcoes.bonk) tom(160, 60, 0.22, 'sawtooth', 0.2);
+  }
+  if (lobo.hp <= 0) {
+    lobo.hp = 0;
+    lobo.estado = 'morto';
+    lobo.timer = 0;
+    lab.vitoria = 2.0;
+    lab.tremor = Math.max(lab.tremor, 0.7);
+    flutuanteLab('LOBÃO DERROTADO!', '#ffd94d', 34);
+    somMorte();
+    somUivo(0.8);
+    return Math.round(dano);
+  }
+  const frac = lobo.hp / lobo.hpMax;
+  if (frac <= lobo.limiar && lobo.estado !== 'fugindo' && lobo.estado !== 'espreita') {
+    while (lobo.limiar > frac && lobo.limiar > 0) lobo.limiar -= 0.33;
+    lobo.estado = 'fugindo';
+    lobo.timer = 7;
+    lobo.alvoFuga = celulaMaisLongeLab(lab.px, lab.py);
+    lobo.pathTimer = 0;
+    lab.tochasApagadas = Math.max(lab.tochasApagadas, 2.4);
+    lab.revelarLobo = 3;
+    lab.tremor = Math.max(lab.tremor, 0.5);
+    flutuanteLab('Ele fugiu para o escuro…', '#ff8a96', 20);
+    somUivo(1);
+  }
+  return Math.round(dano);
+}
+function danificarJogadorLab(dano) {
+  if (lab.dashTempo > 0) {
+    flutuanteLab('ESQUIVOU!', '#9fd8ff', 19);
+    return;
+  }
+  danificarJogador(dano, '🐺', { silencioso: true });
+  lab.danoFlash = 1;
+  lab.tremor = Math.max(lab.tremor, 0.65);
+  somFerido();
+  somMordidaLab();
+  if (ler(8) <= 0 || ler(1) === 1) sairLabirintoMorte();
+}
+function atacarLab() {
+  lab.ataqueCd = 0.42;
+  lab.ataqueAnim = 0.30;
+  somEspadaLab();
+  const lobo = lab.lobo;
+  const dx = lobo.x - lab.px, dy = lobo.y - lab.py;
+  const dist = Math.hypot(dx, dy);
+  const angAlvo = Math.atan2(dy, dx);
+  if (dist > 2.9 || Math.abs(diferencaAngulo(angAlvo, lab.ang)) > 0.68 ||
+      !linhaVisaoLab(lab.px, lab.py, lobo.x, lobo.y)) return;
+  let dano = (25 + ler(29) * 8 + ler(5) * 3) * mec.danoMult;
+  const bonk = Math.random() < mec.bonkChance;
+  if (bonk) dano *= 2.4;
+  dano *= 0.9 + Math.random() * 0.2;
+  danificarLobo(dano, { bonk, rotulo: bonk ? 'BONK!' : '', cor: bonk ? '#ffb02e' : '#ffd9a0' });
+  if (lobo.estado === 'morto') return;
+  if (bonk) {
+    const ux = dx / (dist || 1), uy = dy / (dist || 1);
+    moverLab(lobo, ux * 0.55, uy * 0.55, 0.34);
+    if (lobo.estado !== 'fugindo' && lobo.estado !== 'investindo') {
+      lobo.estado = 'atordoado';
+      lobo.timer = Math.max(lobo.timer, 0.5);
+    }
+    lab.tremor = Math.max(lab.tremor, 0.35);
+  }
+  // bonks elementais também valem no labirinto, nas chances dos talentos
+  for (const def of BONKS_ELEMENTAIS) {
+    const estado = mec.bonkElemental[def.id];
+    if (!estado || estado.chance <= 0 || Math.random() >= estado.chance) continue;
+    if (def.id === 'fogo' || def.id === 'veneno') {
+      lobo.dot = 3;
+      lobo.dotDps = dano * 0.22;
+      lobo.dotCor = def.cor;
+      flutuanteLab(def.icone + ' ' + def.nome, def.cor, 19);
+    } else if (def.id === 'gelo') {
+      lobo.lento = Math.max(lobo.lento, 2.2);
+      flutuanteLab(def.icone + ' ' + def.nome, def.cor, 19);
+    } else if (def.id === 'raio') {
+      danificarLobo(dano * 0.6, { rotulo: def.icone, cor: def.cor });
+      if (lobo.estado !== 'fugindo' && lobo.estado !== 'morto') {
+        lobo.estado = 'atordoado';
+        lobo.timer = Math.max(lobo.timer, 0.3);
+      }
+    } else if (def.id === 'sombra') {
+      const dreno = Math.round(6 + dano * 0.08);
+      escrever(8, Math.min(ler(9), ler(8) + dreno));
+      flutuanteLab(def.icone + ' +' + dreno + ' vida', def.cor, 19);
+    }
+    mec.contagemBonksElementais[def.id]++;
+    mec.ultimoBonkElemental = def.id;
+  }
+}
+function beberPocaoLab() {
+  if (lab.pocaoCd > 0) return;
+  lab.pocaoCd = 0.6;
+  if (mec.radiacaoTempo > 0) { avisoPocaoBloqueada(); return; }
+  if (ler(12) <= 0) { flutuanteLab('Sem poções!', '#ff8a96', 19); return; }
+  if (ler(8) >= ler(9)) { flutuanteLab('Vida cheia', '#cbb98f', 18); return; }
+  escrever(12, ler(12) - 1);
+  const cura = Math.round(ler(9) * 0.38);
+  escrever(8, Math.min(ler(9), ler(8) + cura));
+  flutuanteLab('+' + cura + ' vida', '#7ee787', 21);
+  somPocao();
+}
+
+function seguirCaminhoLab(lobo, velocidade, dt) {
+  if (!lobo.caminho.length) return false;
+  const alvo = lobo.caminho[0];
+  const dx = alvo.x - lobo.x, dy = alvo.y - lobo.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 0.12) { lobo.caminho.shift(); return true; }
+  moverLab(lobo, dx / dist * velocidade * dt, dy / dist * velocidade * dt, 0.34);
+  lobo.anim += dt * velocidade * 2.6;
+  return true;
+}
+function atualizarLoboLab(dt) {
+  const lobo = lab.lobo;
+  lobo.flash = Math.max(0, lobo.flash - dt);
+  lobo.lento = Math.max(0, lobo.lento - dt);
+  lobo.mordidaCd = Math.max(0, lobo.mordidaCd - dt);
+  lobo.uivoCd = Math.max(0, lobo.uivoCd - dt);
+  lobo.investidaCd = Math.max(0, lobo.investidaCd - dt);
+  if (lobo.dot > 0) {
+    lobo.dot -= dt;
+    lobo.dotAcum = (lobo.dotAcum || 0) + lobo.dotDps * dt;
+    if (lobo.dotAcum >= 4) {
+      const danoDot = Math.floor(lobo.dotAcum);
+      lobo.dotAcum -= danoDot;
+      danificarLobo(danoDot, { rotulo: '☠', cor: lobo.dotCor });
+      if (lobo.estado === 'morto') return;
+    }
+  }
+  const dx = lab.px - lobo.x, dy = lab.py - lobo.y;
+  const dist = Math.hypot(dx, dy);
+  const veJogador = linhaVisaoLab(lobo.x, lobo.y, lab.px, lab.py);
+  const furia = lobo.hp / lobo.hpMax < 0.3 ? 1.22 : 1;
+  const velocidade = lobo.velBase * furia * (lobo.lento > 0 ? 0.55 : 1);
+
+  if (lobo.estado === 'morto') return;
+  if (lobo.estado === 'atordoado' || lobo.estado === 'uivando' || lobo.estado === 'espreita') {
+    lobo.timer -= dt;
+    if (lobo.timer <= 0) {
+      if (lobo.estado === 'espreita') {
+        lab.tochasApagadas = Math.max(lab.tochasApagadas, 1.8);
+        lab.revelarLobo = 2.5;
+        somUivo(0.9);
+      }
+      lobo.estado = 'cacando';
+      lobo.pathTimer = 0;
+    }
+    return;
+  }
+  if (lobo.estado === 'preparando') {
+    lobo.timer -= dt;
+    lab.tremor = Math.max(lab.tremor, 0.12);
+    if (lobo.timer <= 0) {
+      lobo.estado = 'investindo';
+      lobo.timer = 0.8;
+      somRosnado();
+    }
+    return;
+  }
+  if (lobo.estado === 'investindo') {
+    lobo.timer -= dt;
+    const antesX = lobo.x, antesY = lobo.y;
+    moverLab(lobo, lobo.dirX * 4.9 * dt, lobo.dirY * 4.9 * dt, 0.34);
+    lobo.anim += dt * 12;
+    const andou = Math.hypot(lobo.x - antesX, lobo.y - antesY);
+    if (dist < 0.92) {
+      danificarJogadorLab(lobo.danoMordida * 1.5);
+      if (!lab.ativo) return;
+      moverLab({ get x() { return lab.px; }, set x(v) { lab.px = v; },
+        get y() { return lab.py; }, set y(v) { lab.py = v; } },
+        lobo.dirX * 0.7, lobo.dirY * 0.7, 0.22);
+      lobo.estado = 'cacando';
+      lobo.mordidaCd = 1.3;
+      lobo.investidaCd = 5.5;
+    } else if (andou < 4.9 * dt * 0.3) {
+      lobo.estado = 'atordoado';
+      lobo.timer = 0.9;
+      lab.tremor = Math.max(lab.tremor, 0.6);
+      flutuanteLab('Ele bateu na parede!', '#ffd94d', 20);
+      ruido(0.35, 300, 0.3);
+      lobo.investidaCd = 5.5;
+    } else if (lobo.timer <= 0) {
+      lobo.estado = 'cacando';
+      lobo.investidaCd = 5.5;
+    }
+    return;
+  }
+  if (lobo.estado === 'mordendo') {
+    lobo.timer -= dt;
+    if (lobo.timer <= 0) {
+      lobo.estado = 'cacando';
+      lobo.mordidaCd = 1.25;
+      if (dist < 1.45 && veJogador) danificarJogadorLab(lobo.danoMordida);
+    }
+    return;
+  }
+  if (lobo.estado === 'fugindo') {
+    lobo.timer -= dt;
+    lobo.pathTimer -= dt;
+    if (lobo.pathTimer <= 0 && lobo.alvoFuga) {
+      lobo.pathTimer = 0.5;
+      lobo.caminho = caminhoLab(Math.floor(lobo.x), Math.floor(lobo.y),
+        Math.floor(lobo.alvoFuga.x), Math.floor(lobo.alvoFuga.y));
+    }
+    const chegou = !seguirCaminhoLab(lobo, 3.15, dt);
+    if (chegou || lobo.timer <= 0) {
+      lobo.estado = 'espreita';
+      lobo.timer = 1.7;
+      somRosnado();
+    }
+    return;
+  }
+  // caçando: uiva, investe, morde ou persegue pelo labirinto
+  if (lobo.uivoCd <= 0 && dist > 2.2) {
+    lobo.estado = 'uivando';
+    lobo.timer = 1.05;
+    lobo.uivoCd = Math.max(8, 13 - lab.derrotas * 0.7);
+    lab.tochasApagadas = Math.max(lab.tochasApagadas, 2.6);
+    lab.revelarLobo = 3;
+    lab.tremor = Math.max(lab.tremor, 0.45);
+    somUivo(1);
+    return;
+  }
+  if (veJogador && dist > 2.4 && dist < 6.2 && lobo.investidaCd <= 0) {
+    lobo.estado = 'preparando';
+    lobo.timer = 0.55;
+    lobo.dirX = dx / (dist || 1);
+    lobo.dirY = dy / (dist || 1);
+    somRosnado();
+    return;
+  }
+  if (dist < 1.08 && lobo.mordidaCd <= 0 && veJogador) {
+    lobo.estado = 'mordendo';
+    lobo.timer = 0.36;
+    somRosnado();
+    return;
+  }
+  lobo.pathTimer -= dt;
+  if (lobo.pathTimer <= 0) {
+    lobo.pathTimer = 0.45;
+    lobo.caminho = caminhoLab(Math.floor(lobo.x), Math.floor(lobo.y),
+      Math.floor(lab.px), Math.floor(lab.py));
+  }
+  if (veJogador && dist < 3.2) {
+    moverLab(lobo, dx / (dist || 1) * velocidade * dt, dy / (dist || 1) * velocidade * dt, 0.34);
+    lobo.anim += dt * velocidade * 2.6;
+  } else {
+    seguirCaminhoLab(lobo, velocidade, dt);
+  }
+  // não atravessa o jogador
+  const dx2 = lobo.x - lab.px, dy2 = lobo.y - lab.py;
+  const dist2 = Math.hypot(dx2, dy2);
+  if (dist2 < 0.55 && dist2 > 0.001) {
+    moverLab(lobo, dx2 / dist2 * (0.55 - dist2), dy2 / dist2 * (0.55 - dist2), 0.34);
+  }
+}
+
+function atualizarLabirinto(dt) {
+  if (ler(1) === 1) { sairLabirintoMorte(); return; }
+  lab.intro = Math.max(0, lab.intro - dt);
+  lab.ataqueCd = Math.max(0, lab.ataqueCd - dt);
+  lab.ataqueAnim = Math.max(0, lab.ataqueAnim - dt);
+  lab.dashCd = Math.max(0, lab.dashCd - dt);
+  lab.dashTempo = Math.max(0, lab.dashTempo - dt);
+  lab.pocaoCd = Math.max(0, lab.pocaoCd - dt);
+  lab.tochasApagadas = Math.max(0, lab.tochasApagadas - dt);
+  lab.revelarLobo = Math.max(0, lab.revelarLobo - dt);
+  lab.tremor = Math.max(0, lab.tremor - dt * 1.6);
+  lab.danoFlash = Math.max(0, lab.danoFlash - dt * 2.2);
+  mec.radiacaoTempo = Math.max(0, mec.radiacaoTempo - dt);
+  mec.atomicaFlash = Math.max(0, mec.atomicaFlash - dt * 1.4);
+  mec.bonkAnim = Math.max(0, mec.bonkAnim - dt);
+  for (let i = lab.flutuantes.length - 1; i >= 0; i--) {
+    lab.flutuantes[i].vida += dt;
+    if (lab.flutuantes[i].vida >= lab.flutuantes[i].vidaMax) lab.flutuantes.splice(i, 1);
+  }
+  if (mec.regen > 0 && ler(8) < ler(9)) {
+    mec.regenAcum += mec.regen * dt;
+    if (mec.regenAcum >= 1) {
+      const cura = Math.floor(mec.regenAcum);
+      mec.regenAcum -= cura;
+      escrever(8, Math.min(ler(9), ler(8) + cura));
+    }
+  }
+  if (lab.vitoria > 0) {
+    lab.vitoria -= dt;
+    if (lab.vitoria <= 0) sairLabirintoVitoria();
+    return;
+  }
+
+  // olhar: setas giram; arrastar mouse/tela gira nos handlers de input
+  if (teclas.has('ArrowLeft')) lab.ang -= 2.3 * dt;
+  if (teclas.has('ArrowRight')) lab.ang += 2.3 * dt;
+
+  // andar: WASD relativo ao olhar; joystick idem no celular
+  let frente = 0, lado = 0;
+  if (teclas.has('KeyW') || teclas.has('ArrowUp')) frente += 1;
+  if (teclas.has('KeyS') || teclas.has('ArrowDown')) frente -= 1;
+  if (teclas.has('KeyA')) lado -= 1;
+  if (teclas.has('KeyD')) lado += 1;
+  if (Math.hypot(toque.joyX, toque.joyY) > 0.18) {
+    frente += -toque.joyY;
+    lado += toque.joyX;
+  }
+  const mag = Math.hypot(frente, lado);
+  if (mag > 1) { frente /= mag; lado /= mag; }
+  const correndo = teclas.has('ShiftLeft') || teclas.has('ShiftRight');
+  const velocidade = 2.65 * (correndo ? 1.45 : 1) * (1 + mec.velBonus * 0.5);
+  const cos = Math.cos(lab.ang), sen = Math.sin(lab.ang);
+  let vx = (cos * frente - sen * lado) * velocidade;
+  let vy = (sen * frente + cos * lado) * velocidade;
+
+  // dash: Espaço, botão DASH ou botão direito do mouse
+  const querDash = teclas.has('Space') || toque.dashPendente || mouse.direito;
+  toque.dashPendente = false;
+  toque.novaPendente = false;
+  if (querDash && lab.dashCd <= 0) {
+    lab.dashCd = 1.6;
+    lab.dashTempo = 0.18;
+    const dirMag = Math.hypot(vx, vy);
+    lab.dashDirX = dirMag > 0.1 ? vx / dirMag : cos;
+    lab.dashDirY = dirMag > 0.1 ? vy / dirMag : sen;
+    somDash();
+  }
+  if (lab.dashTempo > 0) {
+    vx = lab.dashDirX * 8.2;
+    vy = lab.dashDirY * 8.2;
+  }
+  const jogador = { get x() { return lab.px; }, set x(v) { lab.px = v; },
+    get y() { return lab.py; }, set y(v) { lab.py = v; } };
+  if (vx || vy) {
+    moverLab(jogador, vx * dt, vy * dt, 0.22);
+    lab.bob += dt * Math.hypot(vx, vy) * 2.1;
+  }
+
+  // atacar e poção
+  if (((mouse.esquerdo && !lab.olhando) || teclas.has('KeyJ') || toque.ataque) && lab.ataqueCd <= 0) atacarLab();
+  if (teclas.has('KeyQ') || toque.pocaoPendente) beberPocaoLab();
+  toque.pocaoPendente = false;
+
+  // itens do labirinto
+  for (let i = lab.itens.length - 1; i >= 0; i--) {
+    const item = lab.itens[i];
+    item.tempo += dt;
+    if (Math.hypot(lab.px - item.x, lab.py - item.y) > 0.55) continue;
+    lab.itens.splice(i, 1);
+    if (item.tipo === 'pocao') {
+      escrever(12, ler(12) + 1);
+      flutuanteLab('+1 poção', '#ff9aa6', 20);
+    } else if (item.tipo === 'ouro') {
+      const ouro = 35 + ler(2) * 4;
+      escrever(4, ler(4) + ouro);
+      flutuanteLab('+' + ouro + ' ouro', '#ffd94d', 20);
+    } else {
+      ganharXP(28);
+      flutuanteLab('+XP', '#c07dff', 20);
+    }
+    somPickup();
+  }
+
+  // minimapa: revela os arredores
+  const cx = Math.floor(lab.px), cy = Math.floor(lab.py);
+  for (let y = cy - 3; y <= cy + 3; y++) {
+    for (let x = cx - 3; x <= cx + 3; x++) {
+      if (x >= 0 && y >= 0 && x < lab.larg && y < lab.alt &&
+          Math.hypot(x - cx, y - cy) <= 3.2) lab.explorado.add(y * lab.larg + x);
+    }
+  }
+
+  atualizarLoboLab(dt);
+  if (!lab.ativo) return;
+
+  // coração acelerando e rosnados quando ele está perto, mesmo sem ver
+  const distLobo = Math.hypot(lab.lobo.x - lab.px, lab.lobo.y - lab.py);
+  lab.batimento -= dt;
+  if (distLobo < 6.5 && lab.batimento <= 0) {
+    lab.batimento = clamp(distLobo / 6.5, 0.34, 1) * 0.95;
+    tom(58, 40, 0.16, 'sine', 0.30);
+    tom(52, 38, 0.14, 'sine', 0.20, 0.18);
+  }
+  lab.rosnadoCd -= dt;
+  if (distLobo >= 5 && distLobo < 12 && lab.rosnadoCd <= 0 &&
+      lab.lobo.estado === 'cacando') {
+    lab.rosnadoCd = 4 + Math.random() * 4;
+    somRosnado();
+  }
+}
+
+/* Portal na arena isométrica: surge, anuncia e espera o jogador entrar. */
+function atualizarPortalLobo(dt) {
+  if (!lab.portal) {
+    if (ler(2) < lab.proximaOndaPortal || mec.bossAtual) return;
+    const p = posJogador();
+    let ang = Math.random() * Math.PI * 2;
+    let x = clamp(p.x + Math.cos(ang) * 7.5, -ARENA + 2.5, ARENA - 2.5);
+    let y = clamp(p.y + Math.sin(ang) * 7.5, -ARENA + 2.5, ARENA - 2.5);
+    if (Math.hypot(x - p.x, y - p.y) < 4) {
+      ang += Math.PI;
+      x = clamp(p.x + Math.cos(ang) * 7.5, -ARENA + 2.5, ARENA - 2.5);
+      y = clamp(p.y + Math.sin(ang) * 7.5, -ARENA + 2.5, ARENA - 2.5);
+    }
+    lab.portal = { x, y, tempo: 0 };
+    mostrarAviso('🐺 O Portal do Lobo abriu!',
+      'Entre nele: o jogo muda para primeira pessoa no Labirinto do Lobo',
+      '#ff8a96', 5.0,
+      lab.derrotas > 0
+        ? 'O lobão já caiu ' + lab.derrotas + (lab.derrotas === 1 ? ' vez' : ' vezes') + ' e voltou mais forte'
+        : 'Derrote o lobão preto e volte com baú, ouro e chance de skin');
+    somUivo(0.9);
+    return;
+  }
+  lab.portal.tempo += dt;
+  const p = posJogador();
+  if (Math.hypot(p.x - lab.portal.x, p.y - lab.portal.y) < 1.3) entrarLabirinto();
+}
+function desenharPortalLobo(tempo) {
+  if (!lab.portal || lab.ativo) return;
+  const portal = lab.portal;
+  const p = paraTela(portal.x, portal.y, 0);
+  const s = escala / 44;
+  const pulso = 1 + 0.07 * Math.sin(tempo * 4.4);
+  sombra(portal.x, portal.y, 1.05);
+  desenharBrilho(brilhoVermelho, p.x, p.y - 74 * s, 120 * s * pulso, 0.75);
+  desenharBrilho(brilhoRoxo, p.x, p.y - 74 * s, 84 * s, 0.6);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(s * pulso, s * pulso);
+  // pilares de pedra do portal
+  for (const lado of [-1, 1]) {
+    ctx.fillStyle = '#2c2536';
+    ctx.fillRect(lado * 42 - 10, -138, 20, 138);
+    ctx.fillStyle = '#453a56';
+    ctx.fillRect(lado * 42 - 10, -138, 6, 138);
+    ctx.strokeStyle = 'rgba(201,164,74,0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(lado * 42 - 10, -138, 20, 138);
+    for (let f = 1; f < 4; f++) {
+      ctx.beginPath();
+      ctx.moveTo(lado * 42 - 10, -138 + f * 34);
+      ctx.lineTo(lado * 42 + 10, -138 + f * 34);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = '#2c2536';
+  ctx.fillRect(-54, -152, 108, 20);
+  ctx.strokeStyle = 'rgba(201,164,74,0.7)';
+  ctx.strokeRect(-54, -152, 108, 20);
+  // vórtice escuro com redemoinho
+  const grad = ctx.createRadialGradient(0, -74, 4, 0, -74, 76);
+  grad.addColorStop(0, '#050308');
+  grad.addColorStop(0.55, '#180818');
+  grad.addColorStop(0.85, 'rgba(122,22,38,0.85)');
+  grad.addColorStop(1, 'rgba(192,60,80,0.15)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.ellipse(0, -74, 40, 66, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,120,130,0.75)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(0, -74, 40, 66, 0, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = 'rgba(192,125,255,' + (0.55 - i * 0.14) + ')';
+    ctx.lineWidth = 3 - i * 0.6;
+    ctx.beginPath();
+    ctx.ellipse(0, -74, 32 - i * 8, 54 - i * 13, 0,
+      tempo * (1.6 + i * 0.5) + i * 2.1, tempo * (1.6 + i * 0.5) + i * 2.1 + 3.6);
+    ctx.stroke();
+  }
+  // olhos do lobão espiando do outro lado
+  const pisca = Math.sin(tempo * 0.9) > -0.92 ? 1 : 0.12;
+  for (const lado of [-1, 1]) {
+    desenharBrilho(brilhoVermelho, lado * 13, -96, 17, 0.9 * pisca);
+    elipse(lado * 13, -96, 4.6, 3.4 * pisca, '#ff3b30');
+    elipse(lado * 13, -96, 1.7, 2.6 * pisca, '#1a0206');
+  }
+  ctx.restore();
+  texto('🐺 PORTAL DO LOBO', p.x, p.y - 172 * s, 17, '#ff8a96');
+  texto('entre para caçar o lobão', p.x, p.y - 152 * s, 13, '#e8dcc3', 'center', 'italic');
+  // seta na borda quando o portal está fora da tela
+  if (p.x < 40 || p.x > W - 40 || p.y < 40 || p.y > H - 40) {
+    const ax = clamp(p.x, 44, W - 44), ay = clamp(p.y, 96, H - 64);
+    const ang = Math.atan2(p.y - ay, p.x - ax);
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(ang);
+    poligono([[20, 0], [-8, -13], [-3, 0], [-8, 13]], '#ff5a6a');
+    ctx.restore();
+    texto('LOBO', ax, ay + 26, 12.5, '#ff8a96');
+  }
+}
+
+/* ---------------- Desenho em primeira pessoa (raycasting) ---------------- */
+function desenharSpriteLab(x, y, alturaRel, desenharFatia, faixa) {
+  const dirX = Math.cos(lab.ang), dirY = Math.sin(lab.ang);
+  const planoX = -dirY * 0.66, planoY = dirX * 0.66;
+  const relX = x - lab.px, relY = y - lab.py;
+  const invDet = 1 / (planoX * dirY - dirX * planoY);
+  const transX = invDet * (dirY * relX - dirX * relY);
+  const transY = invDet * (-planoY * relX + planoX * relY);
+  if (transY < 0.12) return null;
+  const telaX = W / 2 * (1 + transX / transY);
+  const alturaParede = H * 0.92 / transY;
+  const tamanho = alturaParede * alturaRel;
+  const base = faixa.horizonte + alturaParede / 2 + (faixa.deslocBase || 0) * alturaParede;
+  return { telaX, transY, tamanho, base, topo: base - tamanho, desenharFatia };
+}
+function desenharLabirinto(tempo) {
+  gerarTexturasLab();
+  garantirSpritesLobo();
+  const tremorX = pausadoUsuario ? 0 : (Math.random() * 2 - 1) * lab.tremor * 13;
+  const tremorY = pausadoUsuario ? 0 : (Math.random() * 2 - 1) * lab.tremor * 9;
+  const horizonte = H / 2 + Math.sin(lab.bob * 2) * 3 + tremorY;
+  const apagadas = lab.tochasApagadas > 0;
+
+  // teto e chão de pedra
+  let grad = ctx.createLinearGradient(0, 0, 0, horizonte);
+  grad.addColorStop(0, '#030208');
+  grad.addColorStop(1, apagadas ? '#0a0710' : '#171022');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, horizonte + 1);
+  grad = ctx.createLinearGradient(0, horizonte, 0, H);
+  grad.addColorStop(0, apagadas ? '#0d0a12' : '#241a2c');
+  grad.addColorStop(0.35, '#1a1220');
+  grad.addColorStop(1, '#07040c');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, horizonte, W, H - horizonte);
+  // juntas do chão em perspectiva
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+  for (let i = 1; i <= 9; i++) {
+    const t = i / 9;
+    const y = horizonte + (H - horizonte) * t * t;
+    ctx.lineWidth = 1 + t * 2.4;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(120,95,140,0.16)';
+  for (let i = -6; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(W / 2 + i * W * 0.035, horizonte);
+    ctx.lineTo(W / 2 + i * W * 0.24, H);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // paredes por raycasting DDA com textura e luz de tocha
+  const faixa = Math.max(2, Math.round(W / 420));
+  const colunas = Math.ceil(W / faixa);
+  lab.profundidade.length = colunas;
+  const dirX = Math.cos(lab.ang), dirY = Math.sin(lab.ang);
+  const planoX = -dirY * 0.66, planoY = dirX * 0.66;
+  const cintila = 0.9 + 0.1 * Math.sin(tempo * 11) + 0.05 * Math.sin(tempo * 23 + 2);
+  for (let col = 0; col < colunas; col++) {
+    const xTela = col * faixa;
+    const cameraX = 2 * (xTela + faixa / 2) / W - 1;
+    const raioX = dirX + planoX * cameraX;
+    const raioY = dirY + planoY * cameraX;
+    let mapaX = Math.floor(lab.px), mapaY = Math.floor(lab.py);
+    const deltaX = Math.abs(1 / (raioX || 1e-9));
+    const deltaY = Math.abs(1 / (raioY || 1e-9));
+    let passoX, passoY, ladoDistX, ladoDistY;
+    if (raioX < 0) { passoX = -1; ladoDistX = (lab.px - mapaX) * deltaX; }
+    else { passoX = 1; ladoDistX = (mapaX + 1 - lab.px) * deltaX; }
+    if (raioY < 0) { passoY = -1; ladoDistY = (lab.py - mapaY) * deltaY; }
+    else { passoY = 1; ladoDistY = (mapaY + 1 - lab.py) * deltaY; }
+    let lado = 0, guarda = 0;
+    while (guarda++ < 64) {
+      if (ladoDistX < ladoDistY) { ladoDistX += deltaX; mapaX += passoX; lado = 0; }
+      else { ladoDistY += deltaY; mapaY += passoY; lado = 1; }
+      if (paredeLab(mapaX, mapaY)) break;
+    }
+    const dist = Math.max(0.05, lado === 0 ? ladoDistX - deltaX : ladoDistY - deltaY);
+    lab.profundidade[col] = dist;
+    const alturaParede = H * 0.92 / dist;
+    const topo = horizonte - alturaParede / 2;
+    let paredeX = lado === 0 ? lab.py + dist * raioY : lab.px + dist * raioX;
+    paredeX -= Math.floor(paredeX);
+    const textura = lab.texturas[Math.floor(hash2(mapaX * 3, mapaY * 5) * 3) % 3];
+    const texX = clamp(Math.floor(paredeX * 255), 0, 255);
+    ctx.drawImage(textura, texX, 0, 1, 256,
+      xTela + tremorX, topo, faixa + 1, alturaParede);
+    // sombra: distância, lado da parede e luz das tochas próximas
+    const hitX = lab.px + raioX * dist, hitY = lab.py + raioY * dist;
+    let luzTocha = 0;
+    if (!apagadas) {
+      for (const tocha of lab.tochas) {
+        const ddx = hitX - tocha.x, ddy = hitY - tocha.y;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 < 7) luzTocha = Math.max(luzTocha, (1 - d2 / 7) * 0.55 * cintila);
+      }
+    }
+    let sombra = clamp(0.20 + dist / 10 - luzTocha + (lado === 1 ? 0.13 : 0) +
+      (apagadas ? 0.34 : 0), 0.04, 0.94);
+    ctx.fillStyle = 'rgba(3,2,8,' + sombra.toFixed(3) + ')';
+    ctx.fillRect(xTela + tremorX, topo, faixa + 1, alturaParede);
+    if (luzTocha > 0.08) {
+      ctx.fillStyle = 'rgba(255,150,60,' + (luzTocha * 0.20).toFixed(3) + ')';
+      ctx.fillRect(xTela + tremorX, topo, faixa + 1, alturaParede);
+    }
+  }
+
+  // sprites ordenados do fundo para a frente
+  const faixaRef = { horizonte };
+  const sprites = [];
+  for (const tocha of lab.tochas) {
+    const s = desenharSpriteLab(tocha.x, tocha.y, 0.52, null,
+      { horizonte, deslocBase: -0.30 });
+    if (s) sprites.push({ tipo: 'tocha', tocha, ...s });
+  }
+  for (const item of lab.itens) {
+    const s = desenharSpriteLab(item.x, item.y, 0.40, null, faixaRef);
+    if (s) sprites.push({ tipo: 'item', item, ...s });
+  }
+  const sLobo = desenharSpriteLab(lab.lobo.x, lab.lobo.y, 1.24, null, faixaRef);
+  if (sLobo) sprites.push({ tipo: 'lobo', ...sLobo });
+  sprites.sort((a, b) => b.transY - a.transY);
+
+  for (const s of sprites) {
+    const esquerda = s.telaX - s.tamanho / 2 + tremorX;
+    if (esquerda > W || esquerda + s.tamanho < 0) continue;
+    if (s.tipo === 'lobo') {
+      const lobo = lab.lobo;
+      const morto = lobo.estado === 'morto';
+      const afunda = morto ? clamp(1 - lab.vitoria / 2, 0, 1) : 0;
+      const salto = Math.abs(Math.sin(lobo.anim)) * s.tamanho * 0.035;
+      const topo = s.topo - salto + afunda * s.tamanho * 0.55;
+      const altura = s.tamanho * (1 - afunda * 0.35);
+      const imagem = lobo.flash > 0 ? lab.spriteLoboFlash : lab.spriteLobo;
+      ctx.save();
+      if (morto) ctx.globalAlpha = clamp(lab.vitoria / 1.4, 0, 1);
+      if (apagadas) ctx.globalAlpha *= 0.82;
+      for (let x = Math.max(0, Math.floor(esquerda / faixa) * faixa);
+           x < Math.min(W, esquerda + s.tamanho); x += faixa) {
+        const col = clamp(Math.floor(x / faixa), 0, colunas - 1);
+        if (s.transY >= lab.profundidade[col]) continue;
+        const srcX = clamp((x - esquerda) / s.tamanho, 0, 0.999) * 512;
+        const srcLarg = Math.min(512 - srcX, Math.max(1, faixa / s.tamanho * 512));
+        ctx.drawImage(imagem, srcX, 0, srcLarg, 512,
+          x, topo, (faixa + 1) * srcLarg / Math.max(1, faixa / s.tamanho * 512), altura);
+      }
+      ctx.restore();
+      // olhos acesos no escuro, mesmo com as tochas apagadas
+      const colCentro = clamp(Math.floor(s.telaX / faixa), 0, colunas - 1);
+      if (!morto && s.transY < lab.profundidade[colCentro] + 0.4 &&
+          linhaVisaoLab(lab.px, lab.py, lobo.x, lobo.y)) {
+        const furia = lobo.hp / lobo.hpMax < 0.3;
+        for (const lado of [-1, 1]) {
+          const ex = s.telaX + lado * s.tamanho * 0.082 + tremorX;
+          const ey = topo + altura * 0.328;
+          desenharBrilho(brilhoVermelho, ex, ey, s.tamanho * (furia ? 0.11 : 0.075),
+            apagadas ? 1 : 0.75);
+        }
+      }
+    } else if (s.tipo === 'tocha') {
+      const colCentro = clamp(Math.floor(s.telaX / faixa), 0, colunas - 1);
+      if (s.transY > lab.profundidade[colCentro] + 0.35) continue;
+      const cx = s.telaX + tremorX;
+      const cy = s.base - s.tamanho * 0.72;
+      const tam = s.tamanho;
+      if (!apagadas) {
+        desenharBrilho(brilhoLaranja, cx, cy, tam * 0.85 * cintila, 0.65);
+        desenharChama(cx, cy + tam * 0.10, tam * 0.34, tempo, s.tocha.semente);
+      } else {
+        desenharBrilho(brilhoAzul, cx, cy, tam * 0.30, 0.20);
+        elipse(cx, cy, tam * 0.035, tam * 0.05, 'rgba(160,190,220,0.5)');
+      }
+      linha(cx, cy + tam * 0.16, cx, s.base, Math.max(2, tam * 0.07), '#4a3220');
+      linha(cx - tam * 0.10, s.base - tam * 0.06, cx + tam * 0.10, s.base - tam * 0.06,
+        Math.max(2, tam * 0.06), '#6e5638');
+    } else {
+      const colCentro = clamp(Math.floor(s.telaX / faixa), 0, colunas - 1);
+      if (s.transY > lab.profundidade[colCentro] + 0.2) continue;
+      const cx = s.telaX + tremorX;
+      const bobItem = Math.sin(tempo * 3.4 + s.item.tempo) * s.tamanho * 0.06;
+      const cy = s.base - s.tamanho * 0.42 + bobItem;
+      const tam = s.tamanho;
+      if (s.item.tipo === 'pocao') {
+        desenharBrilho(brilhoVermelho, cx, cy, tam * 0.55, 0.7);
+        elipse(cx, cy + tam * 0.08, tam * 0.20, tam * 0.24, '#c22e3d');
+        elipse(cx - tam * 0.06, cy, tam * 0.06, tam * 0.09, 'rgba(255,255,255,0.65)');
+        ctx.fillStyle = '#8a6a42';
+        ctx.fillRect(cx - tam * 0.07, cy - tam * 0.30, tam * 0.14, tam * 0.16);
+      } else if (s.item.tipo === 'ouro') {
+        desenharBrilho(brilhoOuro, cx, cy, tam * 0.55, 0.75);
+        const achata = Math.abs(Math.sin(tempo * 4 + s.item.tempo)) * 0.7 + 0.3;
+        elipse(cx, cy, tam * 0.22 * achata, tam * 0.22, '#c9932a');
+        elipse(cx, cy, tam * 0.16 * achata, tam * 0.16, '#ffd94d');
+      } else {
+        desenharBrilho(brilhoAzul, cx, cy, tam * 0.55, 0.75);
+        poligono([[cx, cy - tam * 0.26], [cx + tam * 0.17, cy], [cx, cy + tam * 0.26],
+          [cx - tam * 0.17, cy]], '#4da3ff');
+        poligono([[cx, cy - tam * 0.26], [cx + tam * 0.17, cy], [cx, cy]], '#bfe0ff');
+      }
+    }
+  }
+
+  // névoa e escuridão nas bordas; a tocha do jogador abre o centro
+  const raioVisao = Math.min(W, H) * (apagadas ? 0.34 : 0.52);
+  grad = ctx.createRadialGradient(W / 2, H / 2, raioVisao * 0.35, W / 2, H / 2,
+    Math.max(W, H) * 0.72);
+  grad.addColorStop(0, 'rgba(4,2,10,0)');
+  grad.addColorStop(0.62, apagadas ? 'rgba(4,2,10,0.55)' : 'rgba(6,4,14,0.34)');
+  grad.addColorStop(1, apagadas ? 'rgba(2,1,6,0.96)' : 'rgba(3,2,8,0.88)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  desenharBrilho(brilhoLaranja, W * 0.16, H * 0.86, Math.min(W, H) * 0.42,
+    apagadas ? 0.30 : 0.42);
+  // poeira flutuando na luz
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,220,170,0.5)';
+  for (let i = 0; i < 36; i++) {
+    const x = (hash2(i * 7, 3) * W + tempo * (6 + i % 5)) % W;
+    const y = (hash2(5, i * 11) * H + Math.sin(tempo * 0.7 + i) * 14 + H) % H;
+    ctx.globalAlpha = 0.10 + hash2(i, 17) * 0.22;
+    ctx.beginPath(); ctx.arc(x, y, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  desenharViewmodelLab(tempo);
+  desenharHUDLab(tempo);
+
+  // dano, vida baixa e números flutuantes
+  const fracHp = ler(8) / Math.max(1, ler(9));
+  if (lab.danoFlash > 0.02 || fracHp < 0.3) {
+    const alpha = Math.max(lab.danoFlash * 0.5,
+      fracHp < 0.3 ? 0.16 + 0.12 * Math.sin(tempo * 6) : 0);
+    grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28,
+      W / 2, H / 2, Math.max(W, H) * 0.7);
+    grad.addColorStop(0, 'rgba(160,10,25,0)');
+    grad.addColorStop(1, 'rgba(160,10,25,' + alpha.toFixed(3) + ')');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+  for (const f of lab.flutuantes) {
+    const frac = f.vida / f.vidaMax;
+    ctx.save();
+    ctx.globalAlpha = frac > 0.7 ? 1 - (frac - 0.7) / 0.3 : 1;
+    texto(f.txt, W / 2 + f.xoff, H * 0.40 - frac * 62, f.tamanho, f.cor);
+    ctx.restore();
+  }
+  if (lab.intro > 0) {
+    const alpha = clamp(Math.min(lab.intro / 0.7, (3.4 - lab.intro) / 0.35 + 0.2), 0, 1);
+    const larg = Math.min(660, W - 24);
+    const y = H * (modoToque ? 0.34 : 0.30);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    painel(W / 2 - larg / 2, y, larg, modoToque ? 118 : 132);
+    texto('🐺 LABIRINTO DO LOBO', W / 2, y + 30, clamp(W * 0.062, 22, 38), '#ff5a6a');
+    texto(lab.modoTeste
+      ? (modoToque ? '🧪 MODO TESTE · saia pelo pause e dê feedback'
+        : '🧪 MODO TESTE · derrote o lobão ou saia pelo pause e dê seu feedback')
+      : lab.derrotas > 0
+      ? 'Visita ' + lab.visitas + ' · lobão derrotado ' + lab.derrotas +
+        (lab.derrotas === 1 ? ' vez' : ' vezes') + ' · ele voltou mais forte'
+      : 'Cace o lobão preto pelos corredores e volte com o baú',
+      W / 2, y + 62, clamp(W * 0.034, 11.5, 17), '#f2e4c8', 'center', 'normal');
+    texto(modoToque
+      ? 'Joystick anda · arraste a tela para olhar · ATACAR golpeia'
+      : 'WASD anda · arraste o mouse para olhar · clique ataca · Shift corre',
+      W / 2, y + 90, clamp(W * 0.036, 12.5, 16), '#cbb98f', 'center', 'italic');
+    if (!modoToque) {
+      texto('Espaço dash · Q poção · o uivo dele apaga as tochas',
+        W / 2, y + 114, 14, '#9b8b74', 'center', 'italic');
+    }
+    ctx.restore();
+  }
+  if (lab.vitoria > 0) {
+    const larg = Math.min(560, W - 24);
+    painel(W / 2 - larg / 2, H * 0.32, larg, 92);
+    texto(lab.modoTeste ? '🧪 TESTE: LOBÃO DERROTADO!' : '🐺 LOBÃO DERROTADO!',
+      W / 2, H * 0.32 + 32, clamp(W * 0.06, 22, 36), '#ffd94d');
+    texto(lab.modoTeste ? 'Voltando ao menu…' : 'Voltando à arena isométrica…',
+      W / 2, H * 0.32 + 64,
+      clamp(W * 0.04, 14, 18), '#f2e4c8', 'center', 'italic');
+  }
+}
+
+function desenharViewmodelLab(tempo) {
+  const s = clamp(Math.min(W, H) / 760, 0.62, 1.25);
+  const bobY = Math.sin(lab.bob * 2) * 5 * s;
+  // tocha na mão esquerda
+  ctx.save();
+  ctx.translate(W * 0.13, H + 6 + bobY);
+  ctx.rotate(0.24);
+  ctx.scale(s, s);
+  linha(0, 0, 0, -118, 13, '#4a3220');
+  linha(0, -96, 0, -126, 17, '#6e5638');
+  ctx.restore();
+  desenharChama(W * 0.13 + 30 * s, H - 128 * s + bobY, 44 * s, tempo, 3.7);
+  desenharBrilho(brilhoLaranja, W * 0.13 + 30 * s, H - 142 * s + bobY, 92 * s, 0.55);
+  // espada da skin equipada, golpeando no ataque
+  const pal = skinAtual().paleta;
+  const progresso = lab.ataqueAnim > 0 ? 1 - lab.ataqueAnim / 0.30 : 0;
+  const golpe = lab.ataqueAnim > 0 ? Math.sin(progresso * Math.PI) : 0;
+  ctx.save();
+  ctx.translate(W * (0.82 - golpe * 0.16), H + 10 + bobY - golpe * H * 0.10);
+  ctx.rotate(-0.52 - golpe * 1.15 + Math.sin(tempo * 1.7) * 0.02);
+  ctx.scale(s, s);
+  poligono([[-9, -96], [9, -96], [4, -268], [0, -292], [-4, -268]], pal.lamina);
+  linha(0, -100, 0, -272, 2.4, 'rgba(255,255,255,0.55)');
+  ctx.fillStyle = '#c9a44a';
+  ctx.fillRect(-34, -102, 68, 13);
+  linha(0, -89, 0, -34, 13, '#3a2a1a');
+  elipse(0, -26, 11, 11, '#c9a44a');
+  // braço com a cor da skin
+  poligono([[-24, 30], [30, 30], [12, -52], [-12, -52]], pal.braco);
+  elipse(0, -58, 15, 17, pal.braco);
+  ctx.restore();
+  if (golpe > 0.25) {
+    ctx.save();
+    ctx.globalAlpha = (golpe - 0.25) * 0.8;
+    ctx.strokeStyle = '#ffe9b0';
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.arc(W * 0.62, H * 0.62, Math.min(W, H) * 0.30,
+      -1.9 + progresso * 1.4, -0.7 + progresso * 1.4);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // mira central
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,233,176,0.92)';
+  ctx.lineWidth = 2;
+  for (const [dx, dy] of [[0, -13], [0, 13], [-13, 0], [13, 0]]) {
+    ctx.beginPath();
+    ctx.moveTo(W / 2 + dx * 0.45, H / 2 + dy * 0.45);
+    ctx.lineTo(W / 2 + dx, H / 2 + dy);
+    ctx.stroke();
+  }
+  elipse(W / 2, H / 2, 1.8, 1.8, '#ff8a96');
+  ctx.restore();
+}
+
+function desenharHUDLab(tempo) {
+  const lobo = lab.lobo;
+  // bússola
+  const largBussola = modoToque ? Math.min(300, W - 150) : Math.min(360, W - 320);
+  const cxBussola = modoToque ? W / 2 + 36 : W / 2;
+  if (largBussola > 130) {
+    painel(cxBussola - largBussola / 2, 10, largBussola, 30);
+    const cardeais = [[-Math.PI / 2, 'N'], [0, 'L'], [Math.PI / 2, 'S'], [Math.PI, 'O']];
+    for (const [ang, rotulo] of cardeais) {
+      const d = diferencaAngulo(ang, lab.ang);
+      if (Math.abs(d) > 1.25) continue;
+      const x = cxBussola + d / 1.25 * (largBussola / 2 - 16);
+      texto(rotulo, x, 26, rotulo === 'N' ? 17 : 15,
+        rotulo === 'N' ? '#ff8a96' : '#e8dcc3');
+    }
+    poligono([[cxBussola, 38], [cxBussola - 6, 46], [cxBussola + 6, 46]], '#ffd94d');
+  }
+  // barra do boss recorrente
+  const largBoss = modoToque ? Math.min(W - 150, 440) : Math.min(600, W * 0.58);
+  const xBoss = W / 2 - largBoss / 2;
+  const yBoss = modoToque ? 150 : 58;
+  texto((lab.modoTeste ? '🧪 TESTE · ' : '') +
+    (modoToque ? '🐺 LOBÃO PRETO' : '🐺 LOBÃO PRETO, O TERROR DO LABIRINTO') +
+    (lab.derrotas > 0 ? ' · retorno ' + (lab.derrotas + 1) : ''),
+    W / 2, yBoss, modoToque ? 14.5 : 17, '#ff8a96');
+  barraHUD(xBoss, yBoss + 13, largBoss, 19, lobo.hp / Math.max(1, lobo.hpMax),
+    '#4d0a16', '#e0475a',
+    Math.max(0, Math.ceil(lobo.hp)) + ' / ' + lobo.hpMax +
+    (lab.modoTeste ? ' · modo teste' : ' · derrotado x' + lab.derrotas));
+  if (lab.tochasApagadas > 0) {
+    texto('🌑 O uivo apagou as tochas!', W / 2, yBoss + 48, 15, '#9fd8ff', 'center', 'italic');
+  } else if (lobo.estado === 'preparando') {
+    texto('⚠ Ele vai investir! Saia da frente!', W / 2, yBoss + 48, 15, '#ffb02e');
+  } else if (lobo.estado === 'fugindo' || lobo.estado === 'espreita') {
+    texto('Ele se escondeu no escuro… siga o uivo', W / 2, yBoss + 48, 14.5,
+      '#cbb98f', 'center', 'italic');
+  }
+  // minimapa do explorado
+  const tamMapa = modoToque ? 84 : 118;
+  const cel = tamMapa / lab.larg;
+  painel(10, 10, tamMapa + 8, tamMapa + 8);
+  for (let y = 0; y < lab.alt; y++) {
+    for (let x = 0; x < lab.larg; x++) {
+      if (!lab.explorado.has(y * lab.larg + x)) continue;
+      ctx.fillStyle = paredeLab(x, y) ? 'rgba(122,104,150,0.85)' : 'rgba(52,40,66,0.9)';
+      ctx.fillRect(14 + x * cel, 14 + y * cel, cel - 0.4, cel - 0.4);
+    }
+  }
+  for (const tocha of lab.tochas) {
+    if (!lab.explorado.has(Math.floor(tocha.y) * lab.larg + Math.floor(tocha.x))) continue;
+    elipse(14 + tocha.x * cel, 14 + tocha.y * cel, 1.7, 1.7,
+      lab.tochasApagadas > 0 ? '#5a6a7a' : '#ffb02e');
+  }
+  const distLobo = Math.hypot(lobo.x - lab.px, lobo.y - lab.py);
+  if (lobo.estado !== 'morto' && (lab.revelarLobo > 0 || distLobo < 5)) {
+    const pulso = 3 + Math.sin(tempo * 7) * 1.1;
+    elipse(14 + lobo.x * cel, 14 + lobo.y * cel, pulso, pulso, '#ff3b30');
+    elipse(14 + lobo.x * cel, 14 + lobo.y * cel, 1.6, 1.6, '#ffe9d8');
+  }
+  ctx.save();
+  ctx.translate(14 + lab.px * cel, 14 + lab.py * cel);
+  ctx.rotate(lab.ang);
+  poligono([[6, 0], [-4, -4], [-2, 0], [-4, 4]], '#ffd94d');
+  ctx.restore();
+  texto('LABIRINTO', 14 + tamMapa / 2, 24 + tamMapa, 11, '#cbb98f');
+  // vida, poções e contador
+  const hp = ler(8), hpMax = Math.max(1, ler(9));
+  if (modoToque) {
+    barraHUD(12, tamMapa + 34, 148, 19, hp / hpMax, '#7d1020', '#e0475a',
+      'VIDA ' + Math.max(0, hp) + '/' + hpMax);
+    texto('Poções ' + ler(12) + (mec.radiacaoTempo > 0 ? ' ☢' : ''),
+      168, tamMapa + 44, 13.5, mec.radiacaoTempo > 0 ? '#ff8a7a' : '#ff9aa6', 'left');
+  } else {
+    texto(lab.modoTeste ? '🧪 Modo teste · sem recompensa'
+      : '🐺 Lobão derrotado x' + lab.derrotas + ' · visita ' + lab.visitas,
+      24, H - 92, 15, '#ff8a96', 'left');
+    barraHUD(24, H - 76, 284, 24, hp / hpMax, '#7d1020', '#e0475a',
+      'VIDA  ' + Math.max(0, hp) + ' / ' + hpMax);
+    texto('Poções: ' + ler(12) + (mec.radiacaoTempo > 0
+      ? '  ☢ bloqueadas ' + formatarTempo(Math.ceil(mec.radiacaoTempo)) : '  (Q)') +
+      ' · Bonk ' + pct(mec.bonkChance),
+      24, H - 34, 14.5, mec.radiacaoTempo > 0 ? '#ff8a7a' : '#ff9aa6', 'left');
+    texto('WASD anda · arraste o mouse olha · clique ataca · Shift corre · Espaço dash · P pause',
+      W / 2, H - 22, 13.5, '#9b8b74', 'center', 'italic');
+  }
+  if (performance.now() < avisoSom) {
+    texto(mudo ? 'Som desligado' : 'Som ligado', W / 2, modoToque ? 196 : 112, 16, '#ffe9b0');
+  }
+}
+
+function estadoLabirinto() {
+  return {
+    ativo: lab.ativo,
+    portal: lab.portal ? { x: lab.portal.x, y: lab.portal.y } : null,
+    proximaOndaPortal: lab.proximaOndaPortal,
+    modoTeste: lab.modoTeste,
+    derrotas: lab.derrotas,
+    visitas: lab.visitas,
+    jogador: { x: lab.px, y: lab.py, ang: lab.ang },
+    lobo: { x: lab.lobo.x, y: lab.lobo.y, hp: lab.lobo.hp, hpMax: lab.lobo.hpMax,
+      estado: lab.lobo.estado },
+    tochasApagadas: lab.tochasApagadas,
+    vitoria: lab.vitoria
+  };
+}
+
+
 window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP, resetarMecanicas, ler, escrever, posJogador, pausarJogo, retomarJogo, alternarPause, reiniciarJogo,
   SKINS, skinsDesbloqueadas, equiparSkin, desbloquearSkin, tentarDropSkin, abrirSkins, fecharSkins,
   rolarEspeciaisDoAtaque, agendarBombaAtomica, detonarBombaAtomica, inimigosNaTela, CARTAS, ITENS_LOJA, abrirLoja,
@@ -5556,6 +7112,7 @@ window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP
   iniciarSurtoElites, dispararSurtoElites, aplicarModificador, aplicarModificadorDaOnda,
   invocarBoss, invocarCaveiras, criarInimigo, promoverElite, danificarJogador, estadoExpansao,
   BONKS_ELEMENTAIS, subirBonkElemental, executarBonkElemental, chancesBonk, textoBonksElementais,
+  lab, entrarLabirinto, entrarLabirintoTeste, sairTesteLabirinto, atualizarPortalLobo, danificarLobo, estadoLabirinto,
   get skinAtualId() { return skinAtualId; },
   get pausadoUsuario() { return pausadoUsuario; }, get comecou() { return comecou; } };
 
@@ -5621,6 +7178,11 @@ function desenharAvisosEspeciais(tempo) {
 function renderizar(alpha, tempo) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (!pronto) { if (!falhou) desenharCarregando(tempo); return; }
+  if (lab.ativo) {
+    desenharLabirinto(tempo);
+    desenharAvisosEspeciais(tempo);
+    return;
+  }
 
   // shake vindo da simulação (0..100)
   const shake = pausadoUsuario ? 0 : clamp(ler(23) / 100, 0, 1);
@@ -5778,7 +7340,7 @@ function loop(agora) {
   const tempo = tempoJogo;
 
   if (pronto) {
-    if (mec.pausado || !comecou) acumulador = 0;      // título, cartas e loja pausam a simulação
+    if (mec.pausado || !comecou || lab.ativo) acumulador = 0;  // título, cartas, loja e labirinto pausam a simulação
     else if (hitstop > 0) { hitstop -= dtReal; acumulador = 0; }
     else acumulador += dtReal;
     let ticks = 0;
@@ -5807,7 +7369,7 @@ function loop(agora) {
       alvoX += clamp((m.x - px) * 0.10, -1.4, 1.4);
       alvoY += clamp((m.y - py) * 0.10, -1.4, 1.4);
     }
-    if (!pausadoUsuario) {
+    if (!pausadoUsuario && !lab.ativo) {
       const suavidade = 1 - Math.exp(-dtReal * 5.5);
       cam.x += (alvoX - cam.x) * suavidade;
       cam.y += (alvoY - cam.y) * suavidade;
@@ -5819,13 +7381,14 @@ function loop(agora) {
   if (morto && pausadoUsuario) { encerrarPauseUsuario(); mec.pausado = false; }
   document.body.classList.toggle('jogando', comecou && !morto);
   document.body.classList.toggle('morto', comecou && morto);
+  document.body.classList.toggle('labirinto', lab.ativo);
   atualizarBotoesMobile();
 
   if (pronto && pausadoUsuario) {
     // pause do jogador: mecânicas e cosméticos totalmente congelados
   } else if (pronto && !mec.pausado) atualizarMecanicas(Math.min(dtReal, 0.05));
   else if (pronto) atualizarMecanicas(0);
-  if (!pausadoUsuario) atualizarCosmeticos(Math.min(dtReal, 0.05), tempo);
+  if (!pausadoUsuario && !lab.ativo) atualizarCosmeticos(Math.min(dtReal, 0.05), tempo);
   const alpha = pronto ? clamp(acumulador / DT, 0, 1) : 0;
   renderizar(alpha, tempo);
 }
