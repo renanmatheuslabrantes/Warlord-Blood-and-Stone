@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07050a">
-<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência infinita no navegador, ondas e níveis sem fim com monstros, elites e bosses mais fortes a cada onda e ciclo, recompensas acompanhando, marcador de ciclo e ameaça, e placar de fliperama deste aparelho para cravar o nome ao morrer ou encerrar: surtos de elites, modificadores de fase (explosões de fogo, chuva de gelo, névoa, sangue curandeiro e tempestade), rodízio de chefes a cada 5 ondas com Necromante caveirão que invoca 5 caveiras, dragões boss de fogo, gelo, raio, veneno e sombra, Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro Sem Cabeça e Lich do Covil, bonks elementais de fogo, gelo, raio, veneno e sombra que somam com o bonk base e sobem de chance só pegando talentos em cartas e na loja, skins colecionáveis, bomba atômica que sobe +2% por nível e o Labirinto do Lobo em primeira pessoa: portal a cada 15 ondas limpas (15, 30, 45…), com o lobão mais assustador e mais forte a cada repetição, lobão preto de terror recorrente, maior e mais assustador, que caça você num labirinto bem escuro de névoa fechada: olhos vermelhos no escuro antes do corpo, arranhões e marcas de garra nas paredes, sombra passando, risada do mal quando ele está para aparecer, jumpscare com rugido, tochas tremendo e apagando com a aproximação, e feedback do jogador salvo no aparelho ajustando a experiência. Câmera com o mouse estilo FPS no PC, joystick e botões no celular.">
+<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência infinita no navegador, ondas e níveis sem fim com monstros, elites e bosses mais fortes a cada onda e ciclo, recompensas acompanhando, marcador de ciclo e ameaça, e placar de fliperama deste aparelho para cravar o nome ao morrer ou encerrar: surtos de elites, modificadores de fase (explosões de fogo, chuva de gelo, névoa, sangue curandeiro e tempestade), rodízio de chefes a cada 5 ondas com Necromante caveirão que invoca 5 caveiras, dragões boss de fogo, gelo, raio, veneno e sombra, Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro Sem Cabeça e Lich do Covil, bonks elementais de fogo, gelo, raio, veneno e sombra que somam com o bonk base e sobem de chance só pegando talentos em cartas e na loja, skins colecionáveis, bomba atômica que sobe +2% por nível e o Labirinto do Lobo em primeira pessoa: portal a cada 15 ondas limpas (15, 30, 45…), com o lobão mais assustador e mais forte a cada repetição, lobão preto de terror recorrente, maior e mais assustador, que caça você num labirinto bem escuro de névoa fechada: olhos vermelhos no escuro antes do corpo, arranhões e marcas de garra nas paredes, sombra passando, risada do mal quando ele está para aparecer, jumpscare com rugido, tochas tremendo e apagando com a aproximação, e feedback do jogador salvo no aparelho ajustando de forma contínua escuridão, sustos, força do lobão e sensibilidade, com as melhorias da rodada de teste: câmera FPS suavizada e sensibilidade ajustável, bússola orientando sem minimapa, só tochas, sons e marcas de garra, arranhões, risada e jumpscares com respiro entre si, lobão justo de enfrentar, escuridão legível no entorno e recompensa anunciada na entrada. Câmera com o mouse estilo FPS no PC, joystick e botões no celular.">
 <title>Warlord: Blood and Stone</title>
 <style>
   html, body {
@@ -107,7 +107,22 @@
   }
   #feedback-texto:focus-visible { outline: 3px solid #ffd94d; outline-offset: 2px; }
   .feedback-resumo { margin: 13px 0 2px !important; font-size: 15px !important; color: #ffe9b0 !important; }
-  .feedback-ajuste { margin: 2px 0 0 !important; font-size: 13.5px !important; color: #9fd8ff !important; }
+  .feedback-ajuste { margin: 8px 0 0 !important; font-size: 13.5px !important; color: #9fd8ff !important;
+    background: rgba(16,32,48,.72); border: 1px solid rgba(159,216,255,.4);
+    border-radius: 11px; padding: 10px 13px; line-height: 1.5; text-align: left; }
+  .feedback-melhorias { text-align: left; margin: 14px 0 2px;
+    background: rgba(24,14,34,.72); border: 1px solid rgba(201,164,74,.35);
+    border-radius: 12px; padding: 12px 16px 10px; }
+  .feedback-melhorias h3 { margin: 0 0 7px; font-size: 15.5px; color: #ffd94d; letter-spacing: .6px; }
+  .feedback-melhorias ul { margin: 0; padding-left: 19px; color: #e8dcc3;
+    font-size: 13.5px; line-height: 1.55; }
+  .feedback-sens { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-top: 12px; background: rgba(24,14,34,.72);
+    border: 1px solid rgba(201,164,74,.35); border-radius: 12px; padding: 11px 14px; }
+  .feedback-sens label { font-size: 15px; font-weight: bold; color: #ffe9b0; }
+  .feedback-sens input[type="range"] { flex: 1 1 160px; min-height: 36px; accent-color: #e0475a; }
+  .feedback-sens .sens-valor { font-weight: bold; color: #ffd94d; min-width: 52px; }
+  .feedback-sens .sens-dica { width: 100%; font-size: 12px; font-style: italic; color: #8a7a5f; }
   .feedback-acoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
   .btn-feedback {
     min-height: 50px; padding: 13px 20px; border-radius: 11px; cursor: pointer;
@@ -558,7 +573,7 @@ que você passa (nível 2 com 4%, nível 3 com 6%, e assim por diante, mostrada 
 mata todos os monstros da tela, tira 75% da sua vida
 atual e bloqueia a cura com poções por 1 minuto. A cada 15 ondas limpas (15, 30, 45) um portal abre para o Labirinto do
 Lobo e o jogo muda para primeira pessoa num labirinto bem escuro de pedra, com tochas de
-alcance curto, névoa fechada, minimapa e bússola para se orientar: o boss é um lobão preto
+alcance curto, névoa fechada e sem minimapa, só bússola, tochas, sons e marcas de garra para se orientar, perdido no escuro: o boss é um lobão preto
 de terror, maior, de olhos vermelhos brilhando no escuro antes do corpo aparecer, dentes e
 baba de perto, que caça você pelos corredores arranhando as paredes ao fundo e deixando
 marcas de garra, com sombra passando nas paredes, respiração, rosnado e passos pesados
@@ -574,7 +589,18 @@ direto, em modo teste, sem precisar chegar na onda do portal: derrotando o lobã
 saindo pelo pause, você volta ao menu. Ao sair do teste, derrotar ou morrer para o lobão,
 uma tela curta pede notas de terror, dificuldade e câmera, com comentário opcional; o
 feedback fica salvo só no aparelho do jogador, nada é enviado, dá para copiar o resumo para
-mandar para o Renan, e as médias ajustam de leve a próxima entrada no labirinto. Há também
+mandar para o Renan, e as médias, com peso maior nas notas recentes, ajustam de forma
+contínua a próxima entrada: escuridão, ritmo dos sustos, velocidade, dano e vida do
+lobão e sensibilidade da câmera, com o ajuste mostrado na tela de feedback e na
+entrada do labirinto. A tela de feedback também lista o que melhorou na rodada de
+teste e tem o slider de sensibilidade da câmera, que também muda com as teclas de
+colchetes ou a rodinha do mouse dentro da fase. A câmera é suavizada, a bússola
+marca o lobão quando ele se revela, sem minimapa para aliviar o terror, o
+HUD diz a proximidade dele e a mira fica dourada no alcance do golpe. Arranhões,
+risada e jumpscares têm respiro entre si e espaçam mais a cada susto. O lobão tem
+mordida e investida mais telegrafadas, fôlego depois de acertar, vida calibrada pelo
+seu dano e uma fuga só no meio da luta. Sua tocha ilumina mais o entorno, longe
+continua breu, e a recompensa de ouro, XP e baú aparece na entrada e na vitória. Há também
 um botão de feedback no menu. No PC: WASD move, mouse mira e ataca, Shift
 dash, Espaço nova, Q poção, V skins, P ou Esc pause. No celular: joystick virtual, mira
 automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pause no topo.</p>
@@ -657,6 +683,25 @@ automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pau
     <textarea id="feedback-texto" maxlength="280" rows="2"
       placeholder="Quer contar mais? (opcional) Ex.: o jumpscare me pegou, a câmera tá rápida…"
       aria-label="Comentário opcional sobre o Labirinto do Lobo"></textarea>
+    <div class="feedback-sens">
+      <label for="feedback-sensibilidade">🖱 Sensibilidade da câmera</label>
+      <input id="feedback-sensibilidade" type="range" min="50" max="180" step="5" value="100"
+        aria-label="Sensibilidade da câmera do Labirinto do Lobo">
+      <span class="sens-valor" id="feedback-sens-valor">100%</span>
+      <span class="sens-dica">Vale no mouse travado, no arrastar e no toque.
+        Dentro do labirinto: [ e ] ou a rodinha do mouse também ajustam.</span>
+    </div>
+    <div class="feedback-melhorias">
+      <h3>🛠 Melhorado a partir da rodada de teste (terror 4 · dificuldade 3 · câmera 3)</h3>
+      <ul>
+        <li><strong>Câmera:</strong> movimento suavizado, sem trancos, e sensibilidade ajustável acima.</li>
+        <li><strong>Orientação sem minimapa:</strong> só bússola (marca o lobão quando ele se revela), tochas, sons, marcas de garra e a proximidade no HUD. Perdido no escuro, como deve ser.</li>
+        <li><strong>Ritmo do terror:</strong> arranhões, risada e jumpscare têm respiro entre si e espaçam mais a cada susto, sem repetir demais.</li>
+        <li><strong>Lobão justo:</strong> mordida e investida mais telegrafadas, fôlego depois de te acertar, vida calibrada pelo seu dano e uma fuga só, no meio da luta.</li>
+        <li><strong>Escuridão legível:</strong> sua tocha ilumina mais o entorno; longe continua breu.</li>
+        <li><strong>Recompensa clara:</strong> ouro, XP e baú aparecem na entrada e na vitória.</li>
+      </ul>
+    </div>
     <p id="feedback-resumo" class="feedback-resumo"></p>
     <p id="feedback-ajuste" class="feedback-ajuste"></p>
     <div class="feedback-acoes">
@@ -1127,10 +1172,49 @@ window.addEventListener('blur', () => {
    Clicar de novo captura outra vez. Se a trava não estiver disponível
    (ou o navegador recusar), arrastar o mouse continua olhando. */
 const LAB_INCLINACAO_MAX = 1.05;   // ~60° para cima e para baixo
+/* Sensibilidade escolhida pelo jogador (slider do feedback, [ ] e
+   rodinha dentro do labirinto), salva no aparelho. O ajuste pelas
+   médias do feedback multiplica por cima, sem apagar a escolha. */
+const CHAVE_SENS_LAB = 'warlord-lab-sens-v1';
+try {
+  const sensSalva = parseFloat(localStorage.getItem(CHAVE_SENS_LAB));
+  if (sensSalva >= 0.5 && sensSalva <= 1.8) lab.sensibilidade = sensSalva;
+} catch (e) { /* sem permissão: vale 100% nesta sessão */ }
+function sensibilidadeEfetivaLab() {
+  const multFeedback = (typeof ajustesFeedback !== 'undefined' &&
+    ajustesFeedback.sensibilidadeMult) || 1;
+  return clamp(lab.sensibilidade * multFeedback, 0.4, 2.0);
+}
+function definirSensibilidadeLab(valor, avisar) {
+  lab.sensibilidade = clamp(Math.round(valor * 20) / 20, 0.5, 1.8);
+  try { localStorage.setItem(CHAVE_SENS_LAB, String(lab.sensibilidade)); } catch (e) {}
+  const slider = document.getElementById('feedback-sensibilidade');
+  if (slider) slider.value = String(Math.round(lab.sensibilidade * 100));
+  const rotulo = document.getElementById('feedback-sens-valor');
+  if (rotulo) rotulo.textContent = Math.round(lab.sensibilidade * 100) + '%';
+  if (avisar && lab.ativo) {
+    flutuanteLab('🖱 Sensibilidade ' + Math.round(lab.sensibilidade * 100) + '%',
+      '#9fd8ff', 19);
+  }
+  return lab.sensibilidade;
+}
+/* Olhar suavizado: o input mexe no alvo e a câmera persegue o alvo
+   com amortecimento por frame (atualizarLabirinto), sem tranco de
+   movimento bruto do mouse nem atraso perceptível. */
 function olharLab(dx, dy, sensX, sensY) {
-  lab.ang += dx * sensX;
-  lab.inclinacao = clamp(lab.inclinacao - dy * (sensY || sensX),
+  const sens = sensibilidadeEfetivaLab();
+  lab.angAlvo += dx * sensX * sens;
+  lab.inclinacaoAlvo = clamp(lab.inclinacaoAlvo - dy * (sensY || sensX) * sens,
     -LAB_INCLINACAO_MAX, LAB_INCLINACAO_MAX);
+}
+function suavizarCameraLab(dt) {
+  let dif = lab.angAlvo - lab.ang;
+  while (dif > Math.PI) dif -= Math.PI * 2;
+  while (dif < -Math.PI) dif += Math.PI * 2;
+  const k = 1 - Math.exp(-dt * 22);   // ~45ms de constante: suave e responsiva
+  lab.ang += dif * k;
+  lab.inclinacao += (lab.inclinacaoAlvo - lab.inclinacao) * k;
+  if (Math.abs(dif) < 0.0004) lab.ang = lab.angAlvo;
 }
 function ponteiroTravadoLab() { return document.pointerLockElement === canvas; }
 function travarPonteiroLab() {
@@ -1191,7 +1275,7 @@ document.addEventListener('pointerlockerror', () => {
 canvas.addEventListener('mousemove', (ev) => {
   if (lab.ativo && lab.ponteiroTravado) {
     olharLab(ev.movementX || 0, ev.movementY || 0,
-      0.0023 * ajustesFeedback.sensibilidadeMult);
+      0.0023);
     mouse.x = W / 2; mouse.y = H / 2; mouse.dentro = true;
     return;
   }
@@ -1224,6 +1308,17 @@ window.addEventListener('mouseup', (ev) => {
   if (ev.button === 2) mouse.direito = false;
 });
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+/* Rodinha dentro do labirinto ajusta a sensibilidade na hora. */
+canvas.addEventListener('wheel', (ev) => {
+  if (!lab.ativo) return;
+  ev.preventDefault();
+  definirSensibilidadeLab(lab.sensibilidade + (ev.deltaY < 0 ? 0.05 : -0.05), true);
+}, { passive: false });
+window.addEventListener('keydown', (ev) => {
+  if (!lab.ativo || ev.repeat) return;
+  if (ev.code === 'BracketLeft') definirSensibilidadeLab(lab.sensibilidade - 0.05, true);
+  if (ev.code === 'BracketRight') definirSensibilidadeLab(lab.sensibilidade + 0.05, true);
+});
 
 /* ---------------- Controles mobile (toque) ----------------
    Joystick virtual à esquerda (nasce onde o polegar pousa), botões
@@ -3559,8 +3654,12 @@ const lab = {
   escalaLobo: 1.48, brilhoOlhos: 1, arranhaoMult: 1,
   risadaIntervalo: 18, jumpscareEscalaMult: 1,
   derrotas: 0, visitas: 0,
-  grade: [], larg: 19, alt: 19, tochas: [], itens: [], explorado: new Set(),
-  px: 1.5, py: 1.5, ang: 0, inclinacao: 0, bob: 0, dashDirX: 1, dashDirY: 0,
+  grade: [], larg: 19, alt: 19, tochas: [], itens: [],
+  px: 1.5, py: 1.5, ang: 0, inclinacao: 0, angAlvo: 0, inclinacaoAlvo: 0,
+  sensibilidade: 1, bob: 0, dashDirX: 1, dashDirY: 0,
+  tempoLab: 0, ultimoEventoTerror: -99, risadaAnunciouSusto: false,
+  invulnTempo: 0,
+  recompensaOuro: 0, recompensaXp: 0, ataquesSemAcerto: 0,
   lobo: { x: 17.5, y: 17.5, hp: 1, hpMax: 1, estado: 'cacando', timer: 0,
     caminho: [], pathTimer: 0, flash: 0, anim: 0, mordidaCd: 0, uivoCd: 9,
     investidaCd: 6, dirX: -1, dirY: 0, limiar: 0.66, lento: 0,
@@ -3677,7 +3776,8 @@ function resetarMecanicas() {
   mec.reforcoTimer = 6;
   lab.ativo = false; lab.portal = null; lab.proximaOndaPortal = 15; lab.modoTeste = false;
   lab.vitoria = 0; lab.intro = 0; lab.flutuantes.length = 0;
-  lab.inclinacao = 0; lab.cliqueCaptura = false; lab.travarFalhou = false;
+  lab.inclinacao = 0; lab.angAlvo = lab.ang; lab.inclinacaoAlvo = 0;
+  lab.cliqueCaptura = false; lab.travarFalhou = false;
   lab.marcasGarra.length = 0; lab.jumpscare = 0; lab.sombraParede = 0;
   pararRisadaLobo();
   soltarPonteiroLab();
@@ -5887,49 +5987,63 @@ try {
 } catch (e) { avaliacoesFeedback = []; }
 const ajustesFeedback = {
   escuridaoExtra: 0, jumpscareMult: 1, velLoboMult: 1,
-  sensibilidadeMult: 1, descricao: ''
+  sensibilidadeMult: 1, danoLoboMult: 1, hpLoboMult: 1,
+  arranhaoMult: 1, descricao: ''
 };
+/* Médias com peso maior nas avaliações recentes: o que o jogador
+   sentiu na última visita manda mais que uma nota antiga. */
 function mediasFeedback() {
   if (!avaliacoesFeedback.length) return null;
   const soma = { terror: 0, dificuldade: 0, camera: 0 };
-  for (const a of avaliacoesFeedback) {
-    soma.terror += a.terror || 0;
-    soma.dificuldade += a.dificuldade || 0;
-    soma.camera += a.camera || 0;
-  }
-  const n = avaliacoesFeedback.length;
-  return { n, terror: soma.terror / n, dificuldade: soma.dificuldade / n,
-    camera: soma.camera / n };
+  let pesoTotal = 0;
+  avaliacoesFeedback.forEach((a, i) => {
+    const peso = 1 + i / Math.max(1, avaliacoesFeedback.length - 1); // 1x .. 2x
+    soma.terror += (a.terror || 0) * peso;
+    soma.dificuldade += (a.dificuldade || 0) * peso;
+    soma.camera += (a.camera || 0) * peso;
+    pesoTotal += peso;
+  });
+  return { n: avaliacoesFeedback.length, terror: soma.terror / pesoTotal,
+    dificuldade: soma.dificuldade / pesoTotal, camera: soma.camera / pesoTotal };
 }
+/* Ajuste contínuo pelas médias (sem degraus): cada nota puxa o
+   labirinto um pouco na direção certa, sempre com limites seguros.
+   Sem feedback ainda, vale a base calibrada na rodada de teste. */
 function recalcularAjustesFeedback() {
   const m = mediasFeedback();
   ajustesFeedback.escuridaoExtra = 0;
   ajustesFeedback.jumpscareMult = 1;
   ajustesFeedback.velLoboMult = 1;
   ajustesFeedback.sensibilidadeMult = 1;
+  ajustesFeedback.danoLoboMult = 1;
+  ajustesFeedback.hpLoboMult = 1;
+  ajustesFeedback.arranhaoMult = 1;
   const partes = [];
-  if (m) {
-    if (m.terror < 2.5) {
-      ajustesFeedback.escuridaoExtra = 0.08;
-      ajustesFeedback.jumpscareMult = 0.7;
-      partes.push('terror baixo: labirinto mais escuro e jumpscares mais frequentes');
-    } else if (m.terror > 4.2) {
-      ajustesFeedback.escuridaoExtra = -0.05;
-      ajustesFeedback.jumpscareMult = 1.35;
-      partes.push('terror alto: um pouco mais de luz e jumpscares mais raros');
-    }
-    if (m.dificuldade > 3.8) {
-      ajustesFeedback.velLoboMult = 0.88;
-      partes.push('dificuldade alta: lobão um pouco mais lento');
-    } else if (m.dificuldade < 2) {
-      ajustesFeedback.velLoboMult = 1.06;
-      partes.push('dificuldade baixa: lobão um pouco mais rápido');
-    }
-    if (m.camera < 2.5) {
-      ajustesFeedback.sensibilidadeMult = 0.8;
-      partes.push('câmera mal avaliada: sensibilidade do mouse reduzida');
-    }
+  if (!m) {
+    ajustesFeedback.descricao =
+      'base da rodada de teste (terror 4 · dificuldade 3 · câmera 3): ' +
+      'câmera suavizada e ajustável, terror com respiro, lobão justo e ' +
+      'escuridão legível. Dê suas notas e o jogo se ajusta a você.';
+    return ajustesFeedback;
   }
+  const t = (m.terror - 3) / 2;        // -1 (pouco) .. +1 (apavorante)
+  const d = (m.dificuldade - 3) / 2;   // -1 (fácil) .. +1 (impossível)
+  const c = (m.camera - 3) / 2;        // -1 (ruim) .. +1 (ótima)
+  ajustesFeedback.escuridaoExtra = clamp(-t * 0.075, -0.06, 0.09);
+  ajustesFeedback.jumpscareMult = clamp(1 + t * 0.38, 0.72, 1.45);
+  ajustesFeedback.arranhaoMult = clamp(1 + t * 0.30, 0.75, 1.35);
+  ajustesFeedback.velLoboMult = clamp(1 - d * 0.13, 0.86, 1.10);
+  ajustesFeedback.danoLoboMult = clamp(1 - d * 0.20, 0.78, 1.14);
+  ajustesFeedback.hpLoboMult = clamp(1 - d * 0.14, 0.85, 1.10);
+  ajustesFeedback.sensibilidadeMult = clamp(1 + c * 0.16, 0.80, 1.14);
+  if (t < -0.25) partes.push('terror baixo: mais escuro, arranhões e jumpscares um pouco mais presentes');
+  else if (t > 0.35) partes.push('terror alto: um pouco mais de luz e sustos mais espaçados');
+  else partes.push('terror no ponto: escuridão e sustos como estão');
+  if (d > 0.25) partes.push('dificuldade alta: lobão mais lento, mordida mais leve e menos vida');
+  else if (d < -0.35) partes.push('dificuldade baixa: lobão um pouco mais rápido e perigoso');
+  else partes.push('dificuldade no ponto: lobão como está');
+  if (c < -0.25) partes.push('câmera mal avaliada: sensibilidade reduzida (ajuste no slider acima)');
+  else if (c > 0.35) partes.push('câmera bem avaliada: sensibilidade um toque mais viva');
   ajustesFeedback.descricao = partes.join(' · ');
   return ajustesFeedback;
 }
@@ -5945,9 +6059,8 @@ function textoResumoFeedback() {
 }
 function atualizarTelaFeedback() {
   document.getElementById('feedback-resumo').textContent = textoResumoFeedback();
-  document.getElementById('feedback-ajuste').textContent = ajustesFeedback.descricao
-    ? '⚙ Ajuste aplicado na próxima entrada: ' + ajustesFeedback.descricao
-    : '';
+  document.getElementById('feedback-ajuste').textContent =
+    '⚙ Ajuste valendo na próxima entrada no labirinto: ' + ajustesFeedback.descricao;
   const completo = feedbackAtual.terror && feedbackAtual.dificuldade && feedbackAtual.camera;
   const btnSalvar = document.getElementById('btn-feedback-salvar');
   btnSalvar.disabled = !completo || feedbackAtual.salvo;
@@ -6052,6 +6165,10 @@ document.getElementById('btn-feedback-copiar').addEventListener('click', async (
     if (ajustesFeedback.descricao) {
       linhas.push('Ajuste aplicado no jogo: ' + ajustesFeedback.descricao);
     }
+    linhas.push('Sensibilidade da câmera: ' + Math.round(lab.sensibilidade * 100) + '%');
+    linhas.push('Melhorias da rodada de teste: câmera suavizada e ajustável, ' +
+      'bússola sem minimapa, só tochas/sons/garras, arranhões/risada/jumpscare ' +
+      'com respiro, lobão justo, escuridão legível e recompensa clara.');
   } else {
     linhas.push('Ainda sem avaliações salvas neste aparelho.');
   }
@@ -6083,6 +6200,13 @@ document.getElementById('btn-feedback-menu').addEventListener('click', (ev) => {
   abrirFeedback('menu', 'Como está o Labirinto do Lobo? Dê suas notas:');
   ev.currentTarget.blur();
 });
+/* Slider de sensibilidade da câmera (vale já na próxima entrada). */
+document.getElementById('feedback-sensibilidade').addEventListener('input', (ev) => {
+  definirSensibilidadeLab(Number(ev.target.value) / 100, false);
+  iniciarAudio();
+  tom(440 + lab.sensibilidade * 220, 440 + lab.sensibilidade * 220, 0.07, 'triangle', 0.08);
+});
+definirSensibilidadeLab(lab.sensibilidade, false);
 
 /* ---- Placar de fliperama (RANKS deste aparelho) ----
    Ao morrer ou encerrar pelo pause, o jogador escreve o nome e ele
@@ -6503,7 +6627,7 @@ function desenharMecanicas(tempo) {
    Portal a cada 15 ondas limpas (15, 30, 45…), com o lobão maior, mais
    escuro e mais forte a cada repetição. Dentro, a
    arena isométrica congela: raycasting em canvas com paredes de pedra
-   texturizadas, tochas, névoa, minimapa e bússola. O lobão preto de
+   texturizadas, tochas, névoa e bússola, sem minimapa. O lobão preto de
    terror caça o jogador pelos corredores (BFS), investe, morde e uiva
    apagando as tochas. Derrotado, rende baú, ouro e chance de skin e o
    jogo volta ao isométrico; a cada derrota ele retorna mais forte,
@@ -6573,6 +6697,9 @@ const risadaAudio = new Audio('data:application/octet-stream;base64,SUQzBAAAAAAA
 risadaAudio.preload = 'auto';
 function tocarRisadaLobo(duracao) {
   if (!lab.ativo || mudo || lab.risadaCd > 0 || lab.risadaTempo > 0) return false;
+  // diretor de terror: risada não empilha em cima de outro susto recente
+  if (lab.tempoLab - lab.ultimoEventoTerror < 5 && !lab.risadaAnunciouSusto) return false;
+  lab.ultimoEventoTerror = lab.tempoLab;
   try { risadaAudio.currentTime = 0; } catch (e) {}
   risadaAudio.muted = mudo;
   risadaAudio.volume = 0.12;
@@ -6580,7 +6707,7 @@ function tocarRisadaLobo(duracao) {
   if (pedido && pedido.catch) pedido.catch(() => {});
   lab.risadaTempo = duracao || 3;
   lab.risadaDuracao = lab.risadaTempo;
-  lab.risadaCd = lab.risadaIntervalo + Math.random() * 7;   // sem loop irritante
+  lab.risadaCd = lab.risadaIntervalo + Math.random() * 9;   // sem loop irritante
   lab.risadaPausada = false;
   return true;
 }
@@ -6922,7 +7049,6 @@ function gerarLabirinto() {
     lab.itens.push({ tipo, x: (chave % lab.larg) + 0.5, y: Math.floor(chave / lab.larg) + 0.5,
       tempo: Math.random() * 6 });
   }
-  lab.explorado = new Set();
 }
 
 function entrarLabirinto() {
@@ -6940,22 +7066,30 @@ function entrarLabirinto() {
   const extra = repeticao - 1;
   lab.escalaLobo = 1.48 + Math.min(0.55, extra * 0.10);
   lab.brilhoOlhos = 1 + Math.min(0.9, extra * 0.18);
-  lab.arranhaoMult = Math.max(0.42, 1 - extra * 0.13);
-  lab.risadaIntervalo = Math.max(8, 18 - extra * 2.2);
+  lab.arranhaoMult = Math.max(0.42, 1 - extra * 0.13) * ajustesFeedback.arranhaoMult;
+  lab.risadaIntervalo = Math.max(11, 23 - extra * 2.2);
   lab.jumpscareEscalaMult = Math.max(0.45, 1 - extra * 0.11);
   const toca = celulaMaisLongeLab(lab.px, lab.py);
-  const hpMax = Math.round((500 + onda * 42 + nivel * 34) *
-    (1 + lab.derrotas * 0.42) * (1 + extra * 0.32));
+  // vida calibrada pelo dano do jogador: ~15 golpes limpos no teste,
+  // subindo nas repetições; feedback de dificuldade também pesa
+  const danoBaseJogador = (25 + ler(29) * 8 + nivel * 3) * mec.danoMult;
+  const golpesAlvo = (lab.modoTeste ? 15 : 17) + extra * 2.5 + lab.derrotas * 1.5;
+  const hpMax = Math.round(clamp(danoBaseJogador * golpesAlvo, 300, 9000) *
+    ajustesFeedback.hpLoboMult);
+  // recompensa anunciada na entrada e paga igual na vitória
+  lab.recompensaOuro = 90 + lab.derrotas * 55 + onda * 9;
+  lab.recompensaXp = 55 + onda * 6 + lab.derrotas * 20;
   lab.lobo = {
     x: toca.x, y: toca.y, hp: hpMax, hpMax,
     estado: 'cacando', timer: 0, caminho: [], pathTimer: 0, flash: 0, anim: 0,
     mordidaCd: 0, uivoCd: 7 + Math.random() * 3, investidaCd: 5,
-    dirX: -1, dirY: 0, limiar: 0.66, lento: 0, dot: 0, dotDps: 0,
+    dirX: -1, dirY: 0, limiar: 0.5, lento: 0, dot: 0, dotDps: 0,
     dotCor: '#ff8c42', alvoFuga: null,
-    velBase: (2.02 + Math.min(0.55, lab.derrotas * 0.07) +
+    velBase: (1.92 + Math.min(0.55, lab.derrotas * 0.07) +
       Math.min(0.25, onda * 0.008) + Math.min(0.35, extra * 0.06)) *
       ajustesFeedback.velLoboMult,
-    danoMordida: 13 + onda * 0.7 + lab.derrotas * 3 + extra * 4.5
+    danoMordida: (13 + onda * 0.7 + lab.derrotas * 3 + extra * 4.5) *
+      ajustesFeedback.danoLoboMult
   };
   lab.ativo = true;
   lab.portal = null;
@@ -6965,11 +7099,15 @@ function entrarLabirinto() {
   lab.tochasApagadas = 0; lab.revelarLobo = 3; lab.tremor = 0.35; lab.danoFlash = 0;
   lab.flutuantes.length = 0;
   lab.olharId = null;
-  lab.inclinacao = 0; lab.cliqueCaptura = false; lab.travarFalhou = false;
+  lab.inclinacao = 0; lab.angAlvo = lab.ang; lab.inclinacaoAlvo = 0;
+  lab.tempoLab = 0; lab.ultimoEventoTerror = -99; lab.risadaAnunciouSusto = false;
+  lab.invulnTempo = 0;
+  lab.ataquesSemAcerto = 0;
+  lab.cliqueCaptura = false; lab.travarFalhou = false;
   lab.olhando = false; lab.arrastoOlhar = 0;
-  lab.marcasGarra.length = 0; lab.arranhaoCd = 5; lab.arranhoesFeitos = 0;
+  lab.marcasGarra.length = 0; lab.arranhaoCd = 7; lab.arranhoesFeitos = 0;
   lab.sombraParede = 0; lab.jumpscare = 0; lab.sustosFeitos = 0;
-  lab.jumpscareCd = (16 + Math.random() * 7) *
+  lab.jumpscareCd = (20 + Math.random() * 8) *
     ajustesFeedback.jumpscareMult * lab.jumpscareEscalaMult;
   lab.respiracaoCd = 0; lab.passoCd = 0; lab.apagarCd = 0;
   lab.risadaCd = 0; pararRisadaLobo();
@@ -7009,18 +7147,18 @@ function sairLabirintoVitoria() {
   lab.vitoria = 0;
   lab.proximaOndaPortal = (Math.floor(ler(2) / 15) + 1) * 15;
   document.body.classList.remove('labirinto');
-  const ouro = 90 + vitoriasAntes * 55 + ler(2) * 9;
+  const ouro = lab.recompensaOuro || (90 + vitoriasAntes * 55 + ler(2) * 9);
   escrever(4, ler(4) + ouro);
   escrever(3, ler(3) + 1);
   escrever(30, ler(30) + 500 + vitoriasAntes * 250);
   const p = posJogador();
   baus.push({ x: clamp(p.x + 1.7, -ARENA + 2, ARENA - 2),
     y: clamp(p.y + 1.2, -ARENA + 2, ARENA - 2), tempo: 0, fonte: 'lobo' });
-  ganharXP(55 + ler(2) * 6 + vitoriasAntes * 20);
+  ganharXP(lab.recompensaXp || (55 + ler(2) * 6 + vitoriasAntes * 20));
   explosao(p.x, p.y, '#ff5a6a', 70, 4.2, 3.6, 1.0);
   aneis.push({ x: p.x, y: p.y, r: 0.3, vida: 0, vidaMax: 0.9, cor: '255,90,106' });
   mostrarAviso('🐺 Lobão preto derrotado! x' + lab.derrotas,
-    '+' + ouro + ' de ouro · baú do labirinto no chão: poção, carta e 65% de skin',
+    '+' + ouro + ' de ouro · +' + lab.recompensaXp + ' XP · baú no chão: poção, carta e 65% de skin',
     '#ff8a96', 5.2,
     'O portal volta na onda ' + lab.proximaOndaPortal + ' e ele retorna mais forte');
   somNivel();
@@ -7122,10 +7260,11 @@ function danificarLobo(dano, opcoes) {
     return Math.round(dano);
   }
   const frac = lobo.hp / lobo.hpMax;
-  if (frac <= lobo.limiar && lobo.estado !== 'fugindo' && lobo.estado !== 'espreita') {
-    while (lobo.limiar > frac && lobo.limiar > 0) lobo.limiar -= 0.33;
+  if (frac <= lobo.limiar && lobo.limiar > 0 &&
+      lobo.estado !== 'fugindo' && lobo.estado !== 'espreita') {
+    lobo.limiar = 0;   // uma fuga só, no meio da luta: sem arrastar a fase
     lobo.estado = 'fugindo';
-    lobo.timer = 7;
+    lobo.timer = 5;
     lobo.alvoFuga = celulaMaisLongeLab(lab.px, lab.py);
     lobo.pathTimer = 0;
     lab.tochasApagadas = Math.max(lab.tochasApagadas, 2.4);
@@ -7141,6 +7280,8 @@ function danificarJogadorLab(dano) {
     flutuanteLab('ESQUIVOU!', '#9fd8ff', 19);
     return;
   }
+  if (lab.invulnTempo > 0) return;   // fôlego: sem dano em cadeia
+  lab.invulnTempo = 0.75;
   danificarJogador(dano, '🐺', { silencioso: true, semEscala: true });
   lab.danoFlash = 1;
   lab.tremor = Math.max(lab.tremor, 0.65);
@@ -7157,7 +7298,15 @@ function atacarLab() {
   const dist = Math.hypot(dx, dy);
   const angAlvo = Math.atan2(dy, dx);
   if (dist > 2.9 || Math.abs(diferencaAngulo(angAlvo, lab.ang)) > 0.68 ||
-      !linhaVisaoLab(lab.px, lab.py, lobo.x, lobo.y)) return;
+      !linhaVisaoLab(lab.px, lab.py, lobo.x, lobo.y)) {
+    lab.ataquesSemAcerto++;
+    if (lab.ataquesSemAcerto === 3) {
+      flutuanteLab(dist > 2.9 ? 'Longe demais: chegue perto e mire no lobão'
+        : 'Mire no lobão: a mira fica dourada no alcance', '#cbb98f', 18);
+    }
+    return;
+  }
+  lab.ataquesSemAcerto = 0;
   let dano = (25 + ler(29) * 8 + ler(5) * 3) * mec.danoMult;
   const bonk = Math.random() < mec.bonkChance;
   if (bonk) dano *= 2.4;
@@ -7238,6 +7387,7 @@ function adicionarMarcaGarraLab() {
 }
 function arranharParedeLab(distLobo) {
   lab.arranhoesFeitos++;
+  lab.ultimoEventoTerror = lab.tempoLab;
   somArranhaoParede(clamp(1.15 - distLobo / 11, 0.25, 0.95));
   adicionarMarcaGarraLab();
   if (Math.random() < 0.65) lab.sombraParede = 1.5;   // sombra dele passando
@@ -7268,13 +7418,16 @@ function dispararJumpscareLab() {
   lobo.caminho = []; lobo.pathTimer = 0;
   lobo.estado = 'susto';
   lobo.timer = 0.85;
-  lobo.mordidaCd = Math.max(lobo.mordidaCd, 1.4);   // sem matar na hora
+  lobo.mordidaCd = Math.max(lobo.mordidaCd, 1.6);   // sem matar na hora
   lobo.investidaCd = Math.max(lobo.investidaCd, 2.5);
   lab.jumpscare = 0.85;
   lab.sustosFeitos++;
   lab.sustoDestino = Math.random() < 0.5 ? 'some' : 'investe';
-  lab.jumpscareCd = (22 + Math.random() * 12) *
+  // cada susto espaça o próximo: terror sem virar rotina
+  lab.jumpscareCd = (26 + lab.sustosFeitos * 7 + Math.random() * 12) *
     ajustesFeedback.jumpscareMult * lab.jumpscareEscalaMult;
+  lab.ultimoEventoTerror = lab.tempoLab;
+  lab.risadaAnunciouSusto = false;
   lab.tremor = Math.max(lab.tremor, movimentoReduzido ? 0.45 : 1);
   lab.tochasApagadas = Math.max(lab.tochasApagadas, 1.1);
   lab.revelarLobo = 2.5;
@@ -7298,7 +7451,7 @@ function resolverJumpscareLab() {
     const dist = Math.hypot(dx, dy) || 1;
     lobo.dirX = dx / dist; lobo.dirY = dy / dist;
     lobo.estado = 'preparando';   // telegrafado: dá para sair da frente
-    lobo.timer = 0.55;
+    lobo.timer = 0.72;
     somRosnado(1.3);
   }
 }
@@ -7384,7 +7537,7 @@ function atualizarLoboLab(dt) {
   const dx = lab.px - lobo.x, dy = lab.py - lobo.y;
   const dist = Math.hypot(dx, dy);
   const veJogador = linhaVisaoLab(lobo.x, lobo.y, lab.px, lab.py);
-  const furia = lobo.hp / lobo.hpMax < 0.3 ? 1.22 : 1;
+  const furia = lobo.hp / lobo.hpMax < 0.3 ? 1.15 : 1;
   const velocidade = lobo.velBase * furia * (lobo.lento > 0 ? 0.55 : 1);
 
   if (lobo.estado === 'morto') return;
@@ -7421,11 +7574,11 @@ function atualizarLoboLab(dt) {
   if (lobo.estado === 'investindo') {
     lobo.timer -= dt;
     const antesX = lobo.x, antesY = lobo.y;
-    moverLab(lobo, lobo.dirX * 4.9 * dt, lobo.dirY * 4.9 * dt, 0.34);
+    moverLab(lobo, lobo.dirX * 4.6 * dt, lobo.dirY * 4.6 * dt, 0.34);
     lobo.anim += dt * 12;
     const andou = Math.hypot(lobo.x - antesX, lobo.y - antesY);
     if (dist < 0.92) {
-      danificarJogadorLab(lobo.danoMordida * 1.5);
+      danificarJogadorLab(lobo.danoMordida * 1.35);
       if (!lab.ativo) return;
       moverLab({ get x() { return lab.px; }, set x(v) { lab.px = v; },
         get y() { return lab.py; }, set y(v) { lab.py = v; } },
@@ -7433,9 +7586,9 @@ function atualizarLoboLab(dt) {
       lobo.estado = 'cacando';
       lobo.mordidaCd = 1.3;
       lobo.investidaCd = 5.5;
-    } else if (andou < 4.9 * dt * 0.3) {
+    } else if (andou < 4.6 * dt * 0.3) {
       lobo.estado = 'atordoado';
-      lobo.timer = 0.9;
+      lobo.timer = 1.25;   // recompensa por fazê-lo bater na parede
       lab.tremor = Math.max(lab.tremor, 0.6);
       flutuanteLab('Ele bateu na parede!', '#ffd94d', 20);
       ruido(0.35, 300, 0.3);
@@ -7450,8 +7603,8 @@ function atualizarLoboLab(dt) {
     lobo.timer -= dt;
     if (lobo.timer <= 0) {
       lobo.estado = 'cacando';
-      lobo.mordidaCd = 1.25;
-      if (dist < 1.45 && veJogador) danificarJogadorLab(lobo.danoMordida);
+      lobo.mordidaCd = 1.55;   // fôlego depois da mordida
+      if (dist < 1.32 && veJogador) danificarJogadorLab(lobo.danoMordida);
     }
     return;
   }
@@ -7463,7 +7616,7 @@ function atualizarLoboLab(dt) {
       lobo.caminho = caminhoLab(Math.floor(lobo.x), Math.floor(lobo.y),
         Math.floor(lobo.alvoFuga.x), Math.floor(lobo.alvoFuga.y));
     }
-    const chegou = !seguirCaminhoLab(lobo, 3.15, dt);
+    const chegou = !seguirCaminhoLab(lobo, 3.0, dt);
     if (chegou || lobo.timer <= 0) {
       lobo.estado = 'espreita';
       lobo.timer = 1.7;
@@ -7485,7 +7638,7 @@ function atualizarLoboLab(dt) {
   }
   if (veJogador && dist > 2.4 && dist < 6.2 && lobo.investidaCd <= 0) {
     lobo.estado = 'preparando';
-    lobo.timer = 0.55;
+    lobo.timer = 0.72;
     lobo.dirX = dx / (dist || 1);
     lobo.dirY = dy / (dist || 1);
     somRosnado();
@@ -7494,7 +7647,7 @@ function atualizarLoboLab(dt) {
   }
   if (dist < 1.08 && lobo.mordidaCd <= 0 && veJogador) {
     lobo.estado = 'mordendo';
-    lobo.timer = 0.36;
+    lobo.timer = 0.46;   // telegrafada: dá para dashar para fora
     somRosnado();
     return;
   }
@@ -7520,6 +7673,8 @@ function atualizarLoboLab(dt) {
 
 function atualizarLabirinto(dt) {
   if (ler(1) === 1) { sairLabirintoMorte(); return; }
+  lab.tempoLab += dt;
+  lab.invulnTempo = Math.max(0, lab.invulnTempo - dt);
   lab.intro = Math.max(0, lab.intro - dt);
   lab.ataqueCd = Math.max(0, lab.ataqueCd - dt);
   lab.ataqueAnim = Math.max(0, lab.ataqueAnim - dt);
@@ -7552,8 +7707,9 @@ function atualizarLabirinto(dt) {
   }
 
   // olhar: mouse travado (FPS), arrastar mouse/tela ou setas, nos handlers de input
-  if (teclas.has('ArrowLeft')) lab.ang -= 2.3 * dt;
-  if (teclas.has('ArrowRight')) lab.ang += 2.3 * dt;
+  if (teclas.has('ArrowLeft')) lab.angAlvo -= 2.3 * dt;
+  if (teclas.has('ArrowRight')) lab.angAlvo += 2.3 * dt;
+  suavizarCameraLab(dt);
 
   // andar: WASD relativo ao olhar; joystick idem no celular
   let frente = 0, lado = 0;
@@ -7621,15 +7777,6 @@ function atualizarLabirinto(dt) {
     somPickup();
   }
 
-  // minimapa: revela os arredores
-  const cx = Math.floor(lab.px), cy = Math.floor(lab.py);
-  for (let y = cy - 3; y <= cy + 3; y++) {
-    for (let x = cx - 3; x <= cx + 3; x++) {
-      if (x >= 0 && y >= 0 && x < lab.larg && y < lab.alt &&
-          Math.hypot(x - cx, y - cy) <= 3.2) lab.explorado.add(y * lab.larg + x);
-    }
-  }
-
   atualizarLoboLab(dt);
   if (!lab.ativo) return;
 
@@ -7689,9 +7836,12 @@ function atualizarLabirinto(dt) {
   lab.arranhaoCd -= dt;
   if (loboVivo && lab.arranhaoCd <= 0 && lab.intro <= 0) {
     const escondido = ['fugindo', 'espreita'].includes(lab.lobo.estado);
-    lab.arranhaoCd = (escondido ? 3.5 + Math.random() * 3.5
-      : 6 + Math.random() * 6) * lab.arranhaoMult;
-    if (distLobo > 3.5 && lab.jumpscare <= 0) arranharParedeLab(distLobo);
+    lab.arranhaoCd = ((escondido ? 4.5 + Math.random() * 4
+      : 8 + Math.random() * 7) + Math.min(6, lab.arranhoesFeitos * 0.7)) *
+      lab.arranhaoMult;
+    const emCombate = ['preparando', 'investindo', 'mordendo'].includes(lab.lobo.estado);
+    if (distLobo > 4.5 && lab.jumpscare <= 0 && !emCombate &&
+        lab.tempoLab - lab.ultimoEventoTerror >= 5) arranharParedeLab(distLobo);
   }
   // risada do mal crescendo conforme ele se aproxima
   lab.risadaCd = Math.max(0, lab.risadaCd - dt);
@@ -7709,11 +7859,16 @@ function atualizarLabirinto(dt) {
   const sustoElegivel = loboVivo && lab.intro <= 0 &&
     distLobo > 2.6 && distLobo < 10 &&
     !['fugindo', 'espreita', 'susto', 'mordendo'].includes(lab.lobo.estado);
-  if (sustoElegivel && lab.jumpscareCd <= 3 && lab.jumpscareCd > 0) {
-    tocarRisadaLobo(3.1);
+  if (sustoElegivel && lab.jumpscareCd <= 3 && lab.jumpscareCd > 0 &&
+      lab.tempoLab - lab.ultimoEventoTerror >= 6) {
+    lab.risadaAnunciouSusto = true;
+    if (!tocarRisadaLobo(3.1)) lab.risadaAnunciouSusto = false;
   }
-  if (sustoElegivel && lab.jumpscareCd <= 0) {
+  if (sustoElegivel && lab.jumpscareCd <= 0 &&
+      (lab.risadaAnunciouSusto || lab.tempoLab - lab.ultimoEventoTerror >= 9)) {
     dispararJumpscareLab();
+  } else if (sustoElegivel && lab.jumpscareCd <= 0) {
+    lab.jumpscareCd = 2.5;   // respiro: não empilha susto em cima de susto
   }
 }
 
@@ -7922,14 +8077,14 @@ function desenharLabirinto(tempo) {
       for (const tocha of lab.tochas) {
         const ddx = hitX - tocha.x, ddy = hitY - tocha.y;
         const d2 = ddx * ddx + ddy * ddy;
-        if (d2 < 3.6) luzTocha = Math.max(luzTocha, (1 - d2 / 3.6) * 0.52 * cintila);
+        if (d2 < 5.2) luzTocha = Math.max(luzTocha, (1 - d2 / 5.2) * 0.56 * cintila);
       }
     }
     // a tocha na mão ilumina só o entorno: perto dá pra se orientar,
     // longe a parede some no escuro (escuridaoExtra vem do feedback)
-    const luzPerto = dist < 2.4 ? (1 - dist / 2.4) * 0.24 : 0;
-    let sombra = clamp(0.37 + dist / 7 - luzTocha - luzPerto +
-      (lado === 1 ? 0.13 : 0) + (apagadas ? 0.30 : 0) + lab.escuridaoExtra,
+    const luzPerto = dist < 3.4 ? (1 - dist / 3.4) * 0.34 : 0;
+    let sombra = clamp(0.30 + dist / 8 - luzTocha - luzPerto +
+      (lado === 1 ? 0.13 : 0) + (apagadas ? 0.26 : 0) + lab.escuridaoExtra,
       0.05, 0.97);
     ctx.fillStyle = 'rgba(3,2,8,' + sombra.toFixed(3) + ')';
     ctx.fillRect(xTela + tremorX, topo, faixa + 1, alturaParede);
@@ -8071,12 +8226,12 @@ function desenharLabirinto(tempo) {
   desenharSombraParedeLab(horizonte);
 
   // névoa fechada e escuridão: só o entorno próximo fica visível,
-  // o resto se orienta por minimapa, bússola e brilho das tochas
-  const raioVisao = Math.min(W, H) * (apagadas ? 0.25 : 0.39);
+  // sem minimapa: o resto se orienta por bússola, sons e brilho das tochas
+  const raioVisao = Math.min(W, H) * (apagadas ? 0.30 : 0.45);
   grad = ctx.createRadialGradient(W / 2, H / 2, raioVisao * 0.30, W / 2, H / 2,
     Math.max(W, H) * 0.66);
   grad.addColorStop(0, 'rgba(2,1,6,0)');
-  grad.addColorStop(0.42, apagadas ? 'rgba(2,1,6,0.60)' : 'rgba(3,2,8,0.44)');
+  grad.addColorStop(0.42, apagadas ? 'rgba(2,1,6,0.54)' : 'rgba(3,2,8,0.36)');
   grad.addColorStop(0.75, apagadas ? 'rgba(1,1,4,0.88)' : 'rgba(2,1,6,0.74)');
   grad.addColorStop(1, apagadas ? 'rgba(0,0,2,0.99)' : 'rgba(1,1,4,0.96)');
   ctx.fillStyle = grad;
@@ -8123,7 +8278,7 @@ function desenharLabirinto(tempo) {
     const y = H * (modoToque ? 0.34 : 0.30);
     ctx.save();
     ctx.globalAlpha = alpha;
-    painel(W / 2 - larg / 2, y, larg, modoToque ? 118 : 132);
+    painel(W / 2 - larg / 2, y, larg, modoToque ? 158 : 172);
     texto('🐺 LABIRINTO DO LOBO', W / 2, y + 30, clamp(W * 0.062, 22, 38), '#ff5a6a');
     texto(lab.modoTeste
       ? (modoToque ? '🧪 MODO TESTE · saia pelo pause e dê feedback'
@@ -8141,15 +8296,31 @@ function desenharLabirinto(tempo) {
       texto('Mouse olha p/ lados e cima/baixo · clique ataca · Espaço dash · Q poção',
         W / 2, y + 114, 14, '#9b8b74', 'center', 'italic');
     }
+    texto(lab.modoTeste
+      ? '🧪 Teste sem recompensa · no jogo normal: ouro + XP + baú (65% skin)'
+      : '🏆 Recompensa: +' + lab.recompensaOuro + ' ouro · +' + lab.recompensaXp +
+        ' XP · baú com poção, carta e 65% de skin',
+      W / 2, y + (modoToque ? 116 : 138), clamp(W * 0.032, 11.5, 15), '#ffd94d');
+    if (ajustesFeedback.descricao) {
+      const ajusteCurto = ajustesFeedback.descricao.length > 92
+        ? ajustesFeedback.descricao.slice(0, 92) + '…' : ajustesFeedback.descricao;
+      texto('⚙ Feedback: ' + ajusteCurto, W / 2, y + (modoToque ? 140 : 160),
+        clamp(W * 0.028, 10.5, 13), '#9fd8ff', 'center', 'italic');
+    }
     ctx.restore();
   }
   if (lab.vitoria > 0) {
     const larg = Math.min(560, W - 24);
-    painel(W / 2 - larg / 2, H * 0.32, larg, 92);
+    painel(W / 2 - larg / 2, H * 0.32, larg, 118);
     texto(lab.modoTeste ? '🧪 TESTE: LOBÃO DERROTADO!' : '🐺 LOBÃO DERROTADO!',
       W / 2, H * 0.32 + 32, clamp(W * 0.06, 22, 36), '#ffd94d');
+    texto(lab.modoTeste
+      ? 'Teste concluído, sem recompensa. Conte o que achou!'
+      : '🏆 +' + lab.recompensaOuro + ' ouro · +' + lab.recompensaXp +
+        ' XP · baú no chão da arena',
+      W / 2, H * 0.32 + 62, clamp(W * 0.038, 13.5, 18), '#ffe9b0');
     texto(lab.modoTeste ? 'Voltando ao menu…' : 'Voltando à arena isométrica…',
-      W / 2, H * 0.32 + 64,
+      W / 2, H * 0.32 + 90,
       clamp(W * 0.04, 14, 18), '#f2e4c8', 'center', 'italic');
   }
 }
@@ -8196,9 +8367,15 @@ function desenharViewmodelLab(tempo) {
     ctx.stroke();
     ctx.restore();
   }
-  // mira central
+  // mira central: dourada quando o lobão está no alcance do golpe
+  const dxMira = lab.lobo.x - lab.px, dyMira = lab.lobo.y - lab.py;
+  const noAlcance = lab.lobo.estado !== 'morto' &&
+    Math.hypot(dxMira, dyMira) <= 2.9 &&
+    Math.abs(diferencaAngulo(Math.atan2(dyMira, dxMira), lab.ang)) <= 0.68 &&
+    linhaVisaoLab(lab.px, lab.py, lab.lobo.x, lab.lobo.y);
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,233,176,0.92)';
+  ctx.strokeStyle = noAlcance ? 'rgba(255,190,60,0.98)' : 'rgba(255,233,176,0.92)';
+  if (noAlcance) { ctx.shadowColor = 'rgba(255,170,40,0.9)'; ctx.shadowBlur = 9; }
   ctx.lineWidth = 2;
   for (const [dx, dy] of [[0, -13], [0, 13], [-13, 0], [13, 0]]) {
     ctx.beginPath();
@@ -8206,7 +8383,8 @@ function desenharViewmodelLab(tempo) {
     ctx.lineTo(W / 2 + dx, H / 2 + dy);
     ctx.stroke();
   }
-  elipse(W / 2, H / 2, 1.8, 1.8, '#ff8a96');
+  elipse(W / 2, H / 2, noAlcance ? 2.6 : 1.8, noAlcance ? 2.6 : 1.8,
+    noAlcance ? '#ffd94d' : '#ff8a96');
   ctx.restore();
 }
 
@@ -8226,6 +8404,21 @@ function desenharHUDLab(tempo) {
         rotulo === 'N' ? '#ff8a96' : '#e8dcc3');
     }
     poligono([[cxBussola, 38], [cxBussola - 6, 46], [cxBussola + 6, 46]], '#ffd94d');
+    // marca do lobão na bússola quando ele se revela (uivo, fuga, perto)
+    const distBussola = Math.hypot(lobo.x - lab.px, lobo.y - lab.py);
+    if (lobo.estado !== 'morto' &&
+        (lab.revelarLobo > 0 || distBussola < 6 ||
+         ['fugindo', 'espreita'].includes(lobo.estado))) {
+      const dLobo = diferencaAngulo(Math.atan2(lobo.y - lab.py, lobo.x - lab.px), lab.ang);
+      const xLobo = cxBussola + clamp(dLobo / 1.25, -1, 1) * (largBussola / 2 - 16);
+      const pulsoLobo = 0.75 + 0.25 * Math.sin(tempo * 7);
+      ctx.save(); ctx.globalAlpha = pulsoLobo;
+      texto('🐺', xLobo, 25, 15, '#ff5a6a');
+      ctx.restore();
+      if (Math.abs(dLobo) > 1.25) {
+        texto(dLobo > 0 ? '›' : '‹', xLobo, 40, 16, '#ff5a6a');
+      }
+    }
   }
   // barra do boss recorrente
   const largBoss = modoToque ? Math.min(W - 150, 440) : Math.min(600, W * 0.58);
@@ -8244,44 +8437,25 @@ function desenharHUDLab(tempo) {
   } else if (lobo.estado === 'preparando') {
     texto('⚠ Ele vai investir! Saia da frente!', W / 2, yBoss + 48, 15, '#ffb02e');
   } else if (lobo.estado === 'fugindo' || lobo.estado === 'espreita') {
-    texto('Ele se escondeu no escuro… siga o uivo', W / 2, yBoss + 48, 14.5,
-      '#cbb98f', 'center', 'italic');
+    texto('Ele se escondeu no escuro… siga o 🐺 na bússola e os arranhões',
+      W / 2, yBoss + 48, 14.5, '#cbb98f', 'center', 'italic');
+  } else if (lobo.estado !== 'morto') {
+    const distObj = Math.hypot(lobo.x - lab.px, lobo.y - lab.py);
+    const proximidade = distObj < 2.9 ? '🎯 No alcance! Mire e golpeie'
+      : distObj < 4.5 ? '💓 Muito perto: ouça a respiração dele'
+      : distObj < 7 ? '💓 Perto: o coração acelera, siga os sons'
+      : '🌑 Longe no escuro: explore seguindo as tochas';
+    texto(proximidade, W / 2, yBoss + 48, 14,
+      distObj < 2.9 ? '#ffd94d' : '#a08b64', 'center', 'italic');
   }
-  // minimapa do explorado
-  const tamMapa = modoToque ? 84 : 118;
-  const cel = tamMapa / lab.larg;
-  painel(10, 10, tamMapa + 8, tamMapa + 8);
-  for (let y = 0; y < lab.alt; y++) {
-    for (let x = 0; x < lab.larg; x++) {
-      if (!lab.explorado.has(y * lab.larg + x)) continue;
-      ctx.fillStyle = paredeLab(x, y) ? 'rgba(122,104,150,0.85)' : 'rgba(52,40,66,0.9)';
-      ctx.fillRect(14 + x * cel, 14 + y * cel, cel - 0.4, cel - 0.4);
-    }
-  }
-  for (const tocha of lab.tochas) {
-    if (!lab.explorado.has(Math.floor(tocha.y) * lab.larg + Math.floor(tocha.x))) continue;
-    elipse(14 + tocha.x * cel, 14 + tocha.y * cel, 1.7, 1.7,
-      lab.tochasApagadas > 0 ? '#5a6a7a' : '#ffb02e');
-  }
-  const distLobo = Math.hypot(lobo.x - lab.px, lobo.y - lab.py);
-  if (lobo.estado !== 'morto' && (lab.revelarLobo > 0 || distLobo < 5)) {
-    const pulso = 3 + Math.sin(tempo * 7) * 1.1;
-    elipse(14 + lobo.x * cel, 14 + lobo.y * cel, pulso, pulso, '#ff3b30');
-    elipse(14 + lobo.x * cel, 14 + lobo.y * cel, 1.6, 1.6, '#ffe9d8');
-  }
-  ctx.save();
-  ctx.translate(14 + lab.px * cel, 14 + lab.py * cel);
-  ctx.rotate(lab.ang);
-  poligono([[6, 0], [-4, -4], [-2, 0], [-4, 4]], '#ffd94d');
-  ctx.restore();
-  texto('LABIRINTO', 14 + tamMapa / 2, 24 + tamMapa, 11, '#cbb98f');
+  // sem minimapa: perdido no escuro, só bússola, tochas, sons e garras
   // vida, poções e contador
   const hp = ler(8), hpMax = Math.max(1, ler(9));
   if (modoToque) {
-    barraHUD(12, tamMapa + 34, 148, 19, hp / hpMax, '#7d1020', '#e0475a',
+    barraHUD(12, 54, 148, 19, hp / hpMax, '#7d1020', '#e0475a',
       'VIDA ' + Math.max(0, hp) + '/' + hpMax);
     texto('Poções ' + ler(12) + (mec.radiacaoTempo > 0 ? ' ☢' : ''),
-      168, tamMapa + 44, 13.5, mec.radiacaoTempo > 0 ? '#ff8a7a' : '#ff9aa6', 'left');
+      12, 90, 13.5, mec.radiacaoTempo > 0 ? '#ff8a7a' : '#ff9aa6', 'left');
   } else {
     texto(lab.modoTeste ? '🧪 Modo teste · sem recompensa'
       : '🐺 Lobão derrotado x' + lab.derrotas + ' · visita ' + lab.visitas,
@@ -8293,7 +8467,7 @@ function desenharHUDLab(tempo) {
       ' · Bonk ' + pct(mec.bonkChance),
       24, H - 34, 14.5, mec.radiacaoTempo > 0 ? '#ff8a7a' : '#ff9aa6', 'left');
     texto(lab.ponteiroTravado
-      ? 'Mouse olha · clique ataca · WASD anda · Shift corre · Espaço dash · Esc solta o mouse · P pause'
+      ? 'Mouse olha · clique ataca · WASD anda · Shift corre · Espaço dash · [ ] sensibilidade · P pause'
       : 'Clique para capturar o mouse e olhar · ou arraste · WASD anda · clique ataca · P pause',
       W / 2, H - 22, 13.5, '#9b8b74', 'center', 'italic');
   }
@@ -8336,7 +8510,12 @@ function estadoLabirinto() {
     marcasGarra: lab.marcasGarra.length,
     arranhoesFeitos: lab.arranhoesFeitos,
     risadaTocando: lab.risadaTempo > 0,
-    escuridaoExtra: lab.escuridaoExtra
+    escuridaoExtra: lab.escuridaoExtra,
+    sensibilidade: lab.sensibilidade,
+    sensibilidadeEfetiva: sensibilidadeEfetivaLab(),
+    recompensaOuro: lab.recompensaOuro, recompensaXp: lab.recompensaXp,
+    tempoLab: lab.tempoLab, ultimoEventoTerror: lab.ultimoEventoTerror,
+    semMinimapa: true
   };
 }
 
