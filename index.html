@@ -2099,8 +2099,9 @@ function barraVida(x, y, largura, frac, cor) {
 /* ---------------- Skins do herói ----------------
    Colecionáveis de baús (elite, chefe e baú de onda) e da loja entre
    ondas. Cada skin muda paleta, acessório e arma desenhados no canvas.
-   Desbloqueadas e equipada ficam na sessão; morrer ou reiniciar a
-   partida não perde skin nenhuma. */
+   As desbloqueadas e a equipada ficam salvas no aparelho do jogador
+   (localStorage, como o placar RANKS): recarregar a página, morrer ou
+   reiniciar a partida não perde skin nenhuma. */
 const SKINS = [
   { id: 'warlord', nome: 'Warlord Original', raridade: 'Inicial', corRaridade: '#cbb98f',
     peso: 0, preco: 0, fonte: 'Você já começa com ela', acessorio: 'capuz', arma: 'espada',
@@ -2168,6 +2169,30 @@ SKINS[5].paleta.brilho = brilhoAzul;
 
 let skinAtualId = 'warlord';
 const skinsDesbloqueadas = new Set(['warlord']);
+/* Persistência das skins neste aparelho: salva ao desbloquear/equipar e
+   restaura ao carregar, validando cada ID contra as 6 skins existentes
+   (ID desconhecido, dado corrompido ou equipada sem desbloqueio caem
+   de volta no Warlord Original, que sempre vem desbloqueado). */
+const CHAVE_SKINS = 'warlord-skins-v1';
+function salvarSkins() {
+  try {
+    localStorage.setItem(CHAVE_SKINS, JSON.stringify({
+      desbloqueadas: Array.from(skinsDesbloqueadas),
+      equipada: skinAtualId
+    }));
+  } catch (e) { /* sem espaço/permissão: vale só nesta sessão */ }
+}
+try {
+  const salvoSkins = JSON.parse(localStorage.getItem(CHAVE_SKINS) || 'null');
+  if (salvoSkins && Array.isArray(salvoSkins.desbloqueadas)) {
+    for (const id of salvoSkins.desbloqueadas) {
+      if (SKINS.some(s => s.id === id)) skinsDesbloqueadas.add(id);
+    }
+  }
+  if (salvoSkins && skinsDesbloqueadas.has(salvoSkins.equipada)) {
+    skinAtualId = salvoSkins.equipada;
+  }
+} catch (e) { /* dado corrompido: começa só com o Warlord Original */ }
 function skinAtual() {
   return SKINS.find(s => s.id === skinAtualId) || SKINS[0];
 }
@@ -2187,6 +2212,7 @@ function desbloquearSkin(id, origem, equipar) {
   if (!skin || skinsDesbloqueadas.has(id)) return null;
   skinsDesbloqueadas.add(id);
   if (equipar !== false) skinAtualId = id;
+  salvarSkins();
   mostrarAviso('✦ Nova skin: ' + skin.nome + '!',
     skin.raridade + (origem ? ' · veio de ' + origem : '') + ' · equipada na hora',
     skin.corRaridade, 4.2, 'Troque quando quiser no botão SKINS ou na tecla V');
@@ -2204,6 +2230,7 @@ function equiparSkin(id) {
   const skin = SKINS.find(s => s.id === id);
   if (!skin || !skinsDesbloqueadas.has(id)) return false;
   skinAtualId = id;
+  salvarSkins();
   mostrarAviso('Skin equipada: ' + skin.nome, skin.raridade, skin.corRaridade, 2.0);
   somPocao();
   if (!overlaySkins.hidden) construirGradeSkins();
@@ -2361,8 +2388,8 @@ function construirGradeSkins() {
   const grade = document.getElementById('grade-skins');
   grade.innerHTML = '';
   document.getElementById('skins-sub').textContent =
-    'Você tem ' + skinsDesbloqueadas.size + ' de ' + SKINS.length + ' skins. ' +
-    'Pegue em baús de elite e do chefe, ou compre na loja entre ondas.';
+    'Você tem ' + skinsDesbloqueadas.size + ' de ' + SKINS.length + ' skins, ' +
+    'salvas neste aparelho. Pegue em baús de elite e do chefe, ou compre na loja entre ondas.';
   for (const skin of SKINS) {
     const desbloqueada = skinsDesbloqueadas.has(skin.id);
     const equipada = skinAtualId === skin.id;
