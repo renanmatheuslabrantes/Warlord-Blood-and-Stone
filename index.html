@@ -2,7 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07050a">
+<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: armas automáticas, cartas de melhoria, bonk pesado e loja entre ondas. Simulação em WebAssembly compilada da linguagem Blood; teclado e mouse no PC, joystick e botões no celular.">
 <title>Warlord: Blood and Stone</title>
 <style>
   html, body {
@@ -11,6 +13,10 @@
     font-family: Georgia, "Times New Roman", serif;
   }
   #jogo { display: block; width: 100vw; height: 100vh; cursor: none; touch-action: none; }
+  .so-leitor-tela {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
   #erro {
     position: fixed; inset: 0; display: none;
     align-items: center; justify-content: center;
@@ -25,61 +31,222 @@
   #erro p { line-height: 1.55; font-size: 16px; }
   #erro code { background: #241016; padding: 2px 7px; color: #ffd98a; font-size: 14px; }
   #erro .detalhe { color: #9b8b74; font-size: 13px; word-break: break-word; }
-  /* Controles mobile: aparecem em telas de toque */
-  #mobile { display: none; }
-  body.toque #mobile { display: block; }
-  #joy {
-    position: fixed; left: 18px; bottom: 96px; width: 124px; height: 124px;
-    border-radius: 50%; border: 2px solid rgba(232,220,195,.45);
-    background: rgba(20,10,16,.35); touch-action: none; z-index: 5;
+
+  /* ---------- Controles mobile (só aparecem em tela de toque) ---------- */
+  #controles-mobile, #btn-comecar, #btn-renascer, #btn-som { display: none; }
+  body.toque #btn-som {
+    display: flex; position: fixed; z-index: 6;
+    top: calc(env(safe-area-inset-top, 0px) + 136px); right: 12px;
+    width: 46px; height: 46px; border-radius: 50%;
+    align-items: center; justify-content: center;
+    background: rgba(16,10,22,.66); border: 1.5px solid rgba(201,164,74,.55);
+    color: #ffe9b0; font: bold 11px Georgia, serif; letter-spacing: 1px;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  #joy-bola {
-    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
-    margin: -26px 0 0 -26px; border-radius: 50%;
-    background: rgba(224,71,90,.55); border: 2px solid rgba(255,217,138,.7);
+  body.toque.jogando #controles-mobile { display: block; }
+  #controles-mobile {
+    position: fixed; inset: 0; z-index: 5; pointer-events: none;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  .botoes {
-    position: fixed; right: 14px; bottom: 86px; z-index: 5;
-    display: grid; grid-template-columns: 64px 64px; gap: 10px;
+  #zona-joystick {
+    position: absolute; left: 0; bottom: 0; width: 46%; height: 58%;
+    pointer-events: auto; touch-action: none;
   }
-  .botao {
-    width: 64px; height: 64px; border-radius: 50%; touch-action: none;
-    border: 2px solid rgba(255,217,138,.65); color: #ffe9b8;
-    background: rgba(60,14,24,.55); font: 700 12px Georgia, serif;
-    display: flex; align-items: center; justify-content: center; text-align: center;
-    user-select: none; -webkit-user-select: none;
+  #joystick-base {
+    position: absolute; width: 132px; height: 132px; border-radius: 50%;
+    left: calc(env(safe-area-inset-left, 0px) + 26px);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 30px);
+    background: radial-gradient(circle, rgba(30,20,40,.35) 0%, rgba(16,10,22,.62) 72%);
+    border: 2px solid rgba(201,164,74,.5);
+    box-shadow: inset 0 0 24px rgba(0,0,0,.65), 0 0 18px rgba(0,0,0,.45);
   }
-  .botao.ativo { background: rgba(224,71,90,.75); }
-  #btn-ataque { width: 76px; height: 76px; grid-row: span 2; align-self: center; font-size: 13px; }
+  #joystick-base::before, #joystick-base::after {
+    content: ""; position: absolute; background: rgba(201,164,74,.28);
+  }
+  #joystick-base::before { left: 50%; top: 9%; width: 1.5px; height: 82%; }
+  #joystick-base::after { top: 50%; left: 9%; height: 1.5px; width: 82%; }
+  #joystick-bolinha {
+    position: absolute; width: 58px; height: 58px; border-radius: 50%;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 36% 30%, #6e2430 0%, #a8162a 46%, #4d0a16 100%);
+    border: 2px solid rgba(255,214,170,.75);
+    box-shadow: 0 4px 14px rgba(0,0,0,.6), inset 0 -6px 12px rgba(0,0,0,.5);
+  }
+  .btn-acao {
+    position: absolute; pointer-events: auto; touch-action: none;
+    border-radius: 50%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px;
+    background: radial-gradient(circle, rgba(36,24,48,.72) 0%, rgba(14,9,20,.82) 78%);
+    border: 2px solid rgba(201,164,74,.65); color: #ffe9b0;
+    font-family: Georgia, "Times New Roman", serif; font-weight: bold;
+    text-shadow: 0 1.5px 3px #000; padding: 0; cursor: pointer;
+  }
+  .btn-acao .icone { line-height: 1; display: block; }
+  .btn-acao .rotulo { font-size: 11px; letter-spacing: 1.5px; }
+  .btn-acao.pressionado { filter: brightness(1.65); transform: scale(.94); }
+  .btn-acao .recarga {
+    position: absolute; inset: -2px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(rgba(4,2,8,.82) calc(var(--cd, 0) * 1turn), transparent 0);
+  }
+  #btn-ataque {
+    width: 98px; height: 98px; border-color: rgba(255,217,77,.85);
+    right: calc(env(safe-area-inset-right, 0px) + 20px);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 26px);
+  }
+  
+  #btn-ataque .rotulo { font-size: 12px; }
+  #btn-dash {
+    width: 74px; height: 74px; border-color: rgba(159,216,255,.8);
+    right: calc(env(safe-area-inset-right, 0px) + 128px);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 34px);
+  }
+  #btn-nova {
+    width: 78px; height: 78px; border-color: rgba(255,140,66,.85);
+    right: calc(env(safe-area-inset-right, 0px) + 34px);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 136px);
+  }
+  #btn-pocao {
+    width: 68px; height: 68px; border-color: rgba(255,154,166,.85);
+    right: calc(env(safe-area-inset-right, 0px) + 124px);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 122px);
+  }
+  #btn-bonk {
+    width: 70px; height: 70px; border-color: rgba(255,176,46,.9);
+    right: calc(env(safe-area-inset-right, 0px) + 38px);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 228px);
+  }
+  #pocao-qtd {
+    position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px;
+    border-radius: 12px; background: #a8162a; border: 1.5px solid #ffd6aa;
+    color: #fff3da; font-size: 14px; line-height: 22px; text-align: center; padding: 0 4px;
+  }
+  body.toque:not(.jogando):not(.morto) #btn-comecar,
+  body.toque.morto #btn-renascer {
+    display: block; position: fixed; z-index: 7; left: 50%; transform: translateX(-50%);
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 42px);
+    padding: 17px 38px; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(180deg, #7a1626, #4d0a16);
+    border: 2px solid #c9a44a; color: #fff3da;
+    font: bold 19px Georgia, "Times New Roman", serif; letter-spacing: 2.5px;
+    box-shadow: 0 0 26px rgba(200,40,55,.5), inset 0 1px 0 rgba(255,214,170,.4);
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+    animation: pulso-botao 1.6s ease-in-out infinite;
+  }
+  @keyframes pulso-botao {
+    0%, 100% { box-shadow: 0 0 16px rgba(200,40,55,.4), inset 0 1px 0 rgba(255,214,170,.4); }
+    50% { box-shadow: 0 0 34px rgba(220,50,70,.75), inset 0 1px 0 rgba(255,214,170,.4); }
+  }
+  /* ---------- Cartas de melhoria e loja ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 8; display: flex;
+    align-items: center; justify-content: center; padding: 14px;
+    background: radial-gradient(ellipse at center, rgba(20,8,16,.72) 0%, rgba(5,2,8,.9) 78%);
+    font-family: Georgia, "Times New Roman", serif; box-sizing: border-box;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay-caixa { width: min(680px, 100%); text-align: center; color: #e8dcc3; }
+  .overlay-caixa h2 {
+    margin: 0 0 4px; font-size: clamp(26px, 6vw, 40px); letter-spacing: 3px;
+    color: #ffd94d; font-variant: small-caps; text-shadow: 0 2px 14px rgba(200,40,55,.65);
+  }
+  .overlay-caixa > p { margin: 0 0 18px; font-style: italic; color: #d8c9a3; font-size: clamp(14px, 3.6vw, 17px); }
+  #cartas, #loja-itens { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .carta {
+    flex: 1 1 150px; max-width: 205px; min-height: 196px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 20px 14px 16px; border-radius: 12px; color: #e8dcc3;
+    background: linear-gradient(180deg, rgba(44,30,58,.96), rgba(18,11,26,.98));
+    border: 2px solid rgba(201,164,74,.65);
+    box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,214,170,.25);
+    font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  }
+  .carta:hover, .carta:active {
+    transform: translateY(-5px); border-color: #ffd94d;
+    box-shadow: 0 16px 36px rgba(0,0,0,.65), 0 0 24px rgba(255,190,60,.35);
+  }
+  .carta .carta-icone { font-size: 40px; line-height: 1.1; }
+  .carta .carta-nome { font-size: 18px; font-weight: bold; color: #ffe9b0; letter-spacing: .5px; }
+  .carta .carta-desc { font-size: 14px; line-height: 1.45; color: #cbb98f; }
+  .carta .carta-tecla {
+    margin-top: auto; font-size: 12px; color: #8a7a5f; border: 1px solid rgba(201,164,74,.4);
+    border-radius: 5px; padding: 2px 9px;
+  }
+  .carta .carta-preco { font-size: 17px; font-weight: bold; color: #ffd94d; }
+  .carta.vendido { opacity: .38; pointer-events: none; }
+  .carta.sem-ouro { opacity: .55; }
+  .carta.sem-ouro .carta-preco { color: #e0475a; }
+  #btn-loja-continuar {
+    margin-top: 20px; padding: 15px 34px; border-radius: 11px; cursor: pointer;
+    background: linear-gradient(180deg, #7a1626, #4d0a16); border: 2px solid #c9a44a;
+    color: #fff3da; font: bold 17px Georgia, serif; letter-spacing: 2px;
+    box-shadow: 0 0 22px rgba(200,40,55,.45); touch-action: manipulation;
+  }
+  .overlay-dica { margin-top: 14px !important; font-size: 13px !important; color: #8a7a5f !important; }
+  @media (max-width: 560px) {
+    .carta { flex-basis: 28%; min-height: 168px; padding: 14px 8px 12px; gap: 6px; }
+    .carta .carta-icone { font-size: 30px; }
+    .carta .carta-nome { font-size: 15px; }
+    .carta .carta-desc { font-size: 12.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.toque:not(.jogando):not(.morto) #btn-comecar,
+    body.toque.morto #btn-renascer { animation: none; }
+  }
 </style>
 </head>
 <body>
+<h1 class="so-leitor-tela">Warlord: Blood and Stone</h1>
+<p class="so-leitor-tela">Arena isométrica de sobrevivência no navegador. Sobreviva às ondas,
+colete gemas de XP e ouro, escolha cartas de melhoria ao subir de nível, use o bonk em área
+e compre melhorias na loja entre ondas. No PC: WASD move, mouse mira e ataca, E bonk,
+Shift dash, Espaço nova, Q poção. No celular: joystick virtual, mira automática e botões
+grandes de atacar, bonk, nova, dash e poção.</p>
 <canvas id="jogo"></canvas>
-<div id="mobile">
-  <div id="joy"><div id="joy-bola"></div></div>
-  <div class="botoes">
-    <div class="botao" id="btn-nova">NOVA</div>
-    <div class="botao" id="btn-ataque">ATACAR</div>
-    <div class="botao" id="btn-dash">DASH</div>
-    <div class="botao" id="btn-pocao">POÇÃO</div>
+<div id="controles-mobile">
+  <div id="zona-joystick">
+    <div id="joystick-base"><div id="joystick-bolinha"></div></div>
+  </div>
+  <button class="btn-acao" id="btn-pocao" type="button" aria-label="Beber poção"><svg class="icone" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff9aa6" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h4M11 3v5.2L6.2 17a2.4 2.4 0 0 0 2.1 3.6h7.4A2.4 2.4 0 0 0 17.8 17L13 8.2V3"/><path d="M8 14.5h8" stroke="#e0475a"/></svg><span class="rotulo">POÇÃO</span><span id="pocao-qtd">0</span></button>
+  <button class="btn-acao" id="btn-nova" type="button" aria-label="Nova de fogo"><svg class="icone" width="28" height="28" viewBox="0 0 24 24" fill="#ff8c42" stroke="#ffb02e" stroke-width="1.2"><path d="M12 2.5c1 4.2-4.6 6-4.6 10.4a4.9 4.9 0 0 0 9.8 0c0-2-1-3.6-2.2-5-.3 1.2-1 2-1.9 2.4.5-2.8-.3-5.7-1.1-7.8z"/></svg><span class="rotulo">NOVA</span><span class="recarga"></span></button>
+  <button class="btn-acao" id="btn-dash" type="button" aria-label="Dash"><svg class="icone" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9fd8ff" stroke-width="2" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M2 12.5h14a3 3 0 1 1-3 3M4 17h7"/></svg><span class="rotulo">DASH</span><span class="recarga"></span></button>
+  <button class="btn-acao" id="btn-bonk" type="button" aria-label="Bonk: martelada em área"><svg class="icone" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffb02e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 11L4.5 19.5a2.1 2.1 0 0 1-3-3L10 8M14.5 3.5l6 6-3.5 3.5-6-6z"/></svg><span class="rotulo">BONK</span><span class="recarga"></span></button>
+  <button class="btn-acao" id="btn-ataque" type="button" aria-label="Atacar (segurar)"><svg class="icone" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ffd94d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L16.5 7.5M14 4l6 6-2.5.5L14 7zM13 11l-2 2M5.5 15.5l3 3M3 21l1.5-1.5"/></svg><span class="rotulo">ATACAR</span><span class="recarga"></span></button>
+</div>
+<button id="btn-som" type="button" aria-label="Ligar ou desligar o som">SOM</button>
+<div id="overlay-escolha" class="overlay" hidden>
+  <div class="overlay-caixa">
+    <h2 id="escolha-titulo">Subiu de nível!</h2>
+    <p id="escolha-sub">Escolha uma melhoria</p>
+    <div id="cartas"></div>
+    <p class="overlay-dica">Toque numa carta ou pressione 1, 2 ou 3</p>
   </div>
 </div>
+<div id="overlay-loja" class="overlay" hidden>
+  <div class="overlay-caixa">
+    <h2>Loja do Warlord</h2>
+    <p id="loja-sub">Entre ondas: gaste seu ouro</p>
+    <div id="loja-itens"></div>
+    <button id="btn-loja-continuar" type="button">CONTINUAR A LUTA ▸</button>
+    <p class="overlay-dica">Toque num item para comprar · Enter para continuar</p>
+  </div>
+</div>
+<button id="btn-comecar" type="button">⚔&nbsp; COMEÇAR</button>
+<button id="btn-renascer" type="button">↻&nbsp; RENASCER</button>
 <div id="erro"><div class="caixa">
   <h1>A pedra não sangrou</h1>
-  <p>Não foi possível carregar a simulação em WebAssembly (<code>jogo.wasm</code>).</p>
-  <p>Este jogo precisa ser servido por <strong>http</strong> — abrir o arquivo direto
-     (<code>file://</code>) bloqueia o carregamento do <code>.wasm</code> no navegador.
-     Na pasta do jogo, rode um servidor local, por exemplo:</p>
-  <p><code>python3 -m http.server 8000</code></p>
-  <p>e abra <code>http://localhost:8000</code>. Confira também se o arquivo
-     <code>jogo.wasm</code> está na mesma pasta deste <code>index.html</code>.</p>
+  <p>Não foi possível carregar a simulação de Warlord: Blood and Stone em WebAssembly, compilada da linguagem Blood.</p>
+  <p>Recarregue a página. Se continuar assim, seu navegador pode estar bloqueando
+     WebAssembly: tente outro navegador atualizado.</p>
   <p class="detalhe" id="erro-detalhe"></p>
 </div></div>
 
 <script>
 'use strict';
 /* =====================================================================
-   WARLORD: BLOOD AND STONE, cliente de apresentação.
+   WARLORD: BLOOD AND STONE — cliente de apresentação e mecânicas extras.
    TODA a simulação (movimento, combate, IA, ondas, dano, drops...)
    roda no WebAssembly compilado da linguagem Blood (jogo.wasm).
    Este JS só: lê o estado, manda input, desenha, toca sons sintetizados
@@ -136,23 +303,273 @@ function atualizarVista() {
 }
 function ler(i) { return Number(E[i]); }
 
+/* jogo.wasm (19 KB) compilado da linguagem Blood, embutido em base64. */
+const WASM_BASE64 =
+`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
+QiCIIgZ+IAIgA358IAQgAX58IANC/////w+DIgMgAUL/////D4MiAX4iAkIgiCADIAZ+fCIDQiCIfCADQv////8PgyAFIAF+fCIB
+QiCIfDcDCCAAIAFCIIYgAkL/////D4OENwMAC7sBAQV/QQAhAEEAKAKMgEBBjIDAAGoiAS0AACECQQAoApCAQCEDAkACQCACQQFH
+DQAgASgAAEGBhMkBRg0BCwNAIAEgAGohAiAAQQFqIgQhACACLQAADQALQQBBEzYCyI1AQQAgAzYCzI1AQQAgATYC0I1AQQAgBEF/
+ajYC1I1AQQBBAjYC2I1AAAtBAEETNgLIjUBBACADNgLMjUBBACABKAAENgLQjUBBAEEANgLUjUBBAEECNgLYjUAACzAAQQBBATYC
+yI1AQQAgATYCzI1AQQAgADYC0I1AQQBBADYC1I1AQQBBAjYC2I1AAAswAEEAQQI2AsiNQEEAIAE2AsyNQEEAIAA2AtCNQEEAQQA2
+AtSNQEEAQQI2AtiNQAALMABBAEEENgLIjUBBACABNgLMjUBBACAANgLQjUBBAEEANgLUjUBBAEECNgLYjUAACzAAQQBBCTYCyI1A
+QQAgATYCzI1AQQAgADYC0I1AQQBBADYC1I1AQQBBAjYC2I1AAAuGAwIBfwN+AkACQAJAAkACQAJAAkACQAJAIAFCAlgNACAAQRBq
+IgIpAwAiA0IBfCIEIANTDQEgAiAENwMAIARCgICAgICAgIBgfEL//////////79/WA0CIARCAoYiA0IIfCIFIANTDQMgAUIgWA0E
+IABB+AFqQgE3AwAgAEGAAmogBTcDAAJAIARCBYFCAFINACAAQegAaikDACIEQvgKfCIDIARTDQYgAEHwAGopAwAiBEKIdXwiBSAE
+WQ0HIAAgAUIFIAMgBRAOIABBgAJqIgIpAwAiBEIKfCIDIARTDQggAiADNwMACyAAQfAAaikDACIEQrh+fCIDIARZDQggACABIABB
+6ABqKQMAIAMgAEEQaikDAEIDEA8PC0G527SnBEEGEAsAC0G527SnBEEFEAkAC0G527SnBEEQEAkAC0G527SnBEEOEAkAC0G527Sn
+BEEKEAsAC0G527SnBEEmEAkAC0G527SnBEErEAkAC0G527SnBEE0EAkAC0G527SnBEE/EAkAC/YJAwJ/BX4BfyMAQdAAayIFJAAg
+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
+AWogCEI8fzcDAAJAIABBuAFqIgkpAwAiB0IBUw0AIAkgB0J8fDcDAAsCQCAAQcABaiIJKQMAIgdCAVMNACAJIAdCe3w3AwALAkAC
+QAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJA
+AkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkACQAJAAkAC
+QAJAAkACQAJAAkACQAJAIABBCGopAwBQDQBCACEHIAJCgAKDUA0BIAFBJU0NUyAIQgBTIABBqAJqKQMAIgcgCHwiCiAHU0cNUiAA
+IQEgBkL/PyAGQv8/VBsiC0L+P4MiCCEHA0AgAf0MAAAAAAAAAAAAAAAAAAAAAP0LAwAgAUEQaiEBIAdCfnwiB0IAUg0ACyAAIAun
+QQN0QXBxaiEBA0AgBiAIUQ1SIAFCADcDACABQQhqIQEgCEIBfCIIQoDAAFINAAtCASEHIABB6AFqQgE3AwAgAEGAAWpCwwU3AwAg
+AEH4AGpCwwU3AwAgAEHgAGpCAzcDACAAQdgAakI8NwMAIABB0ABqQjw3AwAgAEHIAGpC+AA3AwAgAEHAAGpC+AA3AwAgAEE4akIe
+NwMAIABBKGpCATcDACAAQagCakKVmu86IAogClAbNwMAIAAgBhANDAELIAVBkARqIAMgA0I/hyIIIAMgCBAHIAUpA5gEIAUpA5AE
+IghCP4dSDU8gBUGABGogBCAEQj+HIgcgBCAHEAcgBSkDiAQgBSkDgAQiB0I/h1INTiAHQgBTIAggB3wiCyAIU0cNTQJAIAtCAVMN
+ACALQgF8IgcgC1MNTSALIQoCQANAIAdCAn8iCCAKWQ0BIAdCAXxCAlgNTiAIIQogCyAIfyIHQgBTIAggB3wiByAIU0YNAAtB6cu+
+hQFBHRAJAAsgCkILUw0AIAVB8ANqIAMgA0I/h0LoB0IAEAcgBSkD+AMgBSkD8AMiCEI/h1INSyAAQfgAaiAIIAp/NwMAIAVB4ANq
+IAQgBEI/h0LoB0IAEAcgBSkD6AMgBSkD4AMiCEI/h1INSiAAQYABaiAIIAp/NwMACwJAAkACQAJAAkACQEIAIAJCAYN9Qr16gyII
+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
+U0cNBSAEQv8RfCIIIAZaDQYgECkDACIHIAAgCKdBA3RqIgkpAwAiCFMgByAIfSISQgBTRw0HIAVB4ABqIA0gDUI/hyITIA0gExAH
+IAUpA2ggBSkDYCIIQj+HUg0IIAVB0ABqIBIgEkI/hyIUIBIgFBAHIAUpA1ggBSkDUCIHQj+HUg0JIAdCAFMgCCAHfCILIAhTRw0K
+AkAgC0IBUw0AIAshCiALQgF8IgcgC1MNDAJAA0AgB0ICfyIIIApZDQEgB0IBfEICWA0PIAghCiALIAh/IgdCAFMgCCAHfCIHIAhT
+Rg0AC0Hpy76FAUEdEAkACwJAIApCowNWDQAgBUHAAGogDSATQhJCABAHIAUpA0ggBSkDQCIIQj+HUg0PIAggCn8iCEIAUyARIAh8
+IgggEVNHDRAgDCAINwMAIAVBMGogEiAUQhJCABAHIAUpAzggBSkDMCIIQj+HUg0RIAggCn8iCEIAUyAJKQMAIgcgCHwiCCAHU0cN
+EiAJIAg3AwALIApCxQBVDQELAkAgACAEp0EDdGpB6I8BaikDACIIQgNWDQACQAJAAkACQCAIpw4EAAECAwALIARCgBJ8IgggBloN
+FSAAIAinQQN0aikDACIIQgBTIBgpAwAiByAIfCIIIAdTRw0WIBggCDcDAAwDCyAVKQMAIghCAXwiByAIUw0WIBUgBzcDAAwCCyAE
+QoASfCIIIAZaDRYgACAIp0EDdGopAwAiCEIAUyAWKQMAIgcgCHwiCCAHU0cNFyAWQgAgCCAZKQMAIgcgCCAHUxsgCEIAUxs3AwAM
+AQsgBEKAEnwiCCAGWg0XIAAgCKdBA3RqKQMAIghCAFMgFykDACIHIAh8IgggB1NHDRggF0IAIAggGikDACIHIAggB1MbIAhCAFMb
+NwMACyABQgA3AwALIANCAXwiA0LAAFINAAsgBUEgaiAAQRhqKQMAIgggCEI/h0IKQgAQByAFKQMoIAUpAyAiCEI/h1INFiAAQSBq
+KQMAIgdCAFMgCCAHfCIHIAhTRw0XIAVBEGogAEEQaikDACIIIAhCP4dC+gFCABAHIAUpAxggBSkDECIIQj+HUg0YIAhCAFMgByAI
+fCIIIAdTRw0ZIAUgAEEoaikDACIHIAdCP4dC5ABCABAHIAUpAwggBSkDACIHQj+HUg0aIAdCAFMgCCAHfCIHIAhTRw0bIABB8AFq
+IAc3AwBCASEHCyAFQaAEaiQAIAcPC0G6mfypAUG2DRALAAtBupn8qQFBvw0QCwALQbqZ/KkBQbsNEAkAC0G6mfypAUHJDRALAAtB
+upn8qQFBxQ0QCQALQbqZ/KkBQdENEAkAC0G6mfypAUHUDRAJAAtBupn8qQFB0A0QCQALQenLvoUBQQwQCQALQenLvoUBQR8QCgAL
+QbqZ/KkBQe4NEAkAC0G6mfypAUHpDRAJAAtBupn8qQFB/w0QCQALQbqZ/KkBQfoNEAkAC0G6mfypAUGbDhALAAtBupn8qQFBlw4Q
+CQALQbqZ/KkBQakOEAkAC0G6mfypAUG8DhALAAtBupn8qQFBuA4QCQALQbqZ/KkBQdMOEAsAC0G6mfypAUHPDhAJAAtBupn8qQFB
+8w4QCQALQbqZ/KkBQfIOEAkAC0G6mfypAUH7DhAJAAtBupn8qQFB8Q4QCQALQbqZ/KkBQYAPEAkAC0G6mfypAUHwDhAJAAtBupn8
+qQFBgAwQCQALQbqZ/KkBQe8LEAkAC0G6mfypAUHFCxAJAAtBupn8qQFBxwsQCQALQbqZ/KkBQbULEAkAC0G6mfypAUG2CxAJAAtB
+upn8qQFBuAsQCQALQbqZ/KkBQa0LEAkAC0G6mfypAUGcCxAJAAtBupn8qQFBmQoQCQALQbqZ/KkBQZUKEAkAC0G6mfypAUGQChAJ
+AAtBupn8qQFBtggQCQALQbqZ/KkBQbEIEAkAC0GVwNyaAUEBEAsAC0G6mfypAUHWBhAJAAtBupn8qQFB2AYQCQALQbqZ/KkBQcUG
+EAkAC0G6mfypAUGyBhAJAAtBupn8qQFBpAYQCQALQbqZ/KkBQZgGEAkAC0G6mfypAUHqBRAJAAtBupn8qQFB5wUQCQALQbqZ/KkB
+QeAFEAkAC0G6mfypAUHiBRAJAAtBupn8qQFBmQQQCQALQbqZ/KkBQZ8EEAkAC0G6mfypAUGaBBAJAAtBupn8qQFBjAQQCQALQbqZ
+/KkBQY4EEAsAC0G6mfypAUHKAxAJAAtBupn8qQFB0gMQCQALQbqZ/KkBQcsDEAkAC0G6mfypAUHNAxAJAAtBupn8qQFBrQMQCQAL
+QbqZ/KkBQZ8DEAkAC0G6mfypAUGJAxAJAAtBupn8qQFBigMQCwALQbqZ/KkBQbMCEAsAC0G6mfypAUGTAhAJAAtBupn8qQFBmAIQ
+CQALQbqZ/KkBQYECEAkAC0G6mfypAUGGAhAJAAtBupn8qQFB2gEQCQALQenLvoUBQR8QCgALQbqZ/KkBQesAEAkAC0G6mfypAUHi
+ABAJAAtB6cu+hQFBHxAKAAtB6cu+hQFBDBAJAAtBupn8qQFB0AAQCQALQbqZ/KkBQdQAEAkAC0G6mfypAUHRABAJAAtBptC26QBB
+CRALAAtBupn8qQFBwwAQCQALQbqZ/KkBQcQAEAsAC0G6mfypAUEKEAsAC0G6mfypAUEFEAkAC0G6mfypAUEGEAsAC0G6mfypAUF/
+EAwAC0G6mfypAUF/EAwAC0G6mfypAUHJARALAAsLHQEAQYCAwAALFDxzdGQucnQ+AAAAAPT///8AAAAA`;
+
 async function carregarWasm() {
   try {
-    let instancia = null;
-    try {
-      const resp = await fetch('jogo.wasm');
-      if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ao buscar jogo.wasm');
-      try {
-        instancia = (await WebAssembly.instantiateStreaming(resp, {})).instance;
-      } catch (eStream) {
-        // Servidor sem MIME application/wasm: cai para o caminho manual.
-        const resp2 = await fetch('jogo.wasm');
-        const bytes = await resp2.arrayBuffer();
-        instancia = (await WebAssembly.instantiate(bytes, {})).instance;
-      }
-    } catch (e) {
-      throw e;
-    }
+    // jogo.wasm embutido em base64 (mesmos bytes compilados do Blood),
+    // para a página abrir direto sem servidor nem fetch.
+    const binario = atob(WASM_BASE64.replace(/\s/g, ''));
+    const bytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+    const instancia = (await WebAssembly.instantiate(bytes, {})).instance;
     wasm = instancia.exports;
     const exigidos = ['memory', '__wasm_call_ctors', 'blood_alloc', 'tick', 'init'];
     for (const nome of exigidos) {
@@ -218,57 +635,135 @@ window.addEventListener('mouseup', (ev) => {
 });
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
-/* ---------------- Controles mobile ----------------
-   Joystick virtual à esquerda e botões à direita. Toque na tela
-   inicia o jogo e, quando morto, renasce. A mira no mobile segue
-   a direção do joystick, ou a última direção do personagem.      */
-const toque = { x: 0, y: 0, ataque: false, dash: false, nova: false, pocao: false, renascer: false };
-if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) document.body.classList.add('toque');
-window.addEventListener('touchstart', () => document.body.classList.add('toque'), { passive: true });
-
-const joy = document.getElementById('joy');
-const joyBola = document.getElementById('joy-bola');
-let joyId = null;
-function joyMover(ev) {
-  const r = joy.getBoundingClientRect();
-  let dx = ev.clientX - (r.left + r.width / 2);
-  let dy = ev.clientY - (r.top + r.height / 2);
-  const max = r.width / 2 - 8;
-  const len = Math.hypot(dx, dy);
-  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
-  joyBola.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-  toque.x = dx / max; toque.y = dy / max;
+/* ---------------- Controles mobile (toque) ----------------
+   Joystick virtual à esquerda (nasce onde o polegar pousa), botões
+   grandes à direita e mira automática no inimigo mais próximo.
+   Tudo vira os mesmos bits de input do teclado/mouse.            */
+let modoToque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+const toque = {
+  joyId: null, joyCx: 0, joyCy: 0, joyX: 0, joyY: 0,   // vetor -1..1
+  ataque: false,
+  dashPendente: false, novaPendente: false, pocaoPendente: false, bonkPendente: false,
+  renascerPendente: false
+};
+function ativarModoToque() {
+  if (!modoToque) { modoToque = true; }
+  document.body.classList.add('toque');
+  mouse.dentro = false; mouse.esquerdo = false; mouse.direito = false;
 }
-joy.addEventListener('pointerdown', (ev) => { joyId = ev.pointerId; joy.setPointerCapture(joyId); joyMover(ev); primeiroInput(); ev.preventDefault(); });
-joy.addEventListener('pointermove', (ev) => { if (ev.pointerId === joyId) joyMover(ev); });
-function joySoltar(ev) {
-  if (ev.pointerId !== joyId) return;
-  joyId = null; toque.x = 0; toque.y = 0;
-  joyBola.style.transform = '';
-}
-joy.addEventListener('pointerup', joySoltar);
-joy.addEventListener('pointercancel', joySoltar);
+if (modoToque) document.body.classList.add('toque');
 
-function ligarBotao(id, campo) {
-  const el = document.getElementById(id);
-  const ligar = (ev) => { toque[campo] = true; el.classList.add('ativo'); primeiroInput(); ev.preventDefault(); };
-  const desligar = (ev) => { toque[campo] = false; el.classList.remove('ativo'); ev.preventDefault(); };
-  el.addEventListener('pointerdown', ligar);
-  el.addEventListener('pointerup', desligar);
-  el.addEventListener('pointercancel', desligar);
-  el.addEventListener('pointerleave', desligar);
-}
-ligarBotao('btn-ataque', 'ataque');
-ligarBotao('btn-dash', 'dash');
-ligarBotao('btn-nova', 'nova');
-ligarBotao('btn-pocao', 'pocao');
+const zonaJoy = document.getElementById('zona-joystick');
+const joyBase = document.getElementById('joystick-base');
+const joyBolinha = document.getElementById('joystick-bolinha');
+const JOY_RAIO = 52;   // deslocamento máximo da bolinha, em px
 
-canvas.addEventListener('touchstart', (ev) => {
-  primeiroInput();
-  if (pronto && ler(1) === 1) toque.renascer = true;
+function posicionarJoystick(cx, cy, dx, dy) {
+  joyBase.style.left = (cx - 66) + 'px';
+  joyBase.style.top = (cy - 66) + 'px';
+  joyBase.style.bottom = 'auto';
+  joyBolinha.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+}
+function soltarJoystick() {
+  toque.joyId = null; toque.joyX = 0; toque.joyY = 0;
+  joyBase.style.left = ''; joyBase.style.top = ''; joyBase.style.bottom = '';
+  joyBolinha.style.transform = 'translate(-50%, -50%)';
+}
+zonaJoy.addEventListener('pointerdown', (ev) => {
   ev.preventDefault();
-}, { passive: false });
-canvas.addEventListener('touchend', () => { toque.renascer = false; });
+  ativarModoToque(); primeiroInput();
+  if (toque.joyId !== null) return;
+  toque.joyId = ev.pointerId;
+  // base nasce sob o polegar, sem sair da tela
+  toque.joyCx = clamp(ev.clientX, 76, W * 0.46);
+  toque.joyCy = clamp(ev.clientY, H * 0.42, H - 86);
+  posicionarJoystick(toque.joyCx, toque.joyCy, 0, 0);
+  try { zonaJoy.setPointerCapture(ev.pointerId); } catch (e) {}
+});
+zonaJoy.addEventListener('pointermove', (ev) => {
+  if (ev.pointerId !== toque.joyId) return;
+  ev.preventDefault();
+  let dx = ev.clientX - toque.joyCx, dy = ev.clientY - toque.joyCy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > JOY_RAIO) { dx = dx / dist * JOY_RAIO; dy = dy / dist * JOY_RAIO; }
+  toque.joyX = dx / JOY_RAIO; toque.joyY = dy / JOY_RAIO;
+  posicionarJoystick(toque.joyCx, toque.joyCy, dx, dy);
+});
+for (const tipoEv of ['pointerup', 'pointercancel']) {
+  zonaJoy.addEventListener(tipoEv, (ev) => {
+    if (ev.pointerId === toque.joyId) soltarJoystick();
+  });
+}
+
+function ligarBotao(id, aoPressionar, aoSoltar) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    ativarModoToque(); primeiroInput();
+    el.classList.add('pressionado');
+    try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+    aoPressionar();
+  });
+  const soltar = (ev) => {
+    el.classList.remove('pressionado');
+    if (aoSoltar) aoSoltar();
+  };
+  el.addEventListener('pointerup', soltar);
+  el.addEventListener('pointercancel', soltar);
+  el.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  return el;
+}
+const btnAtaque = ligarBotao('btn-ataque',
+  () => { toque.ataque = true; }, () => { toque.ataque = false; });
+const btnDash = ligarBotao('btn-dash', () => { toque.dashPendente = true; });
+const btnNova = ligarBotao('btn-nova', () => { toque.novaPendente = true; });
+const btnPocao = ligarBotao('btn-pocao', () => { toque.pocaoPendente = true; });
+const btnBonk = ligarBotao('btn-bonk', () => { toque.bonkPendente = true; });
+const pocaoQtd = document.getElementById('pocao-qtd');
+
+ligarBotao('btn-comecar', () => { ativarModoToque(); primeiroInput(); });
+ligarBotao('btn-renascer', () => { toque.renascerPendente = true; });
+ligarBotao('btn-som', () => {
+  mudo = !mudo;
+  avisoSom = performance.now() + 1600;
+  if (masterGain) masterGain.gain.value = mudo ? 0 : 0.5;
+  document.getElementById('btn-som').style.opacity = mudo ? '0.45' : '1';
+});
+
+// toque na tela: começa o jogo; com o mouse de verdade, volta a mira manual
+canvas.addEventListener('pointerdown', (ev) => {
+  if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
+    ev.preventDefault();
+    ativarModoToque(); primeiroInput();
+  }
+});
+canvas.addEventListener('pointermove', (ev) => {
+  if (ev.pointerType === 'mouse' && modoToque) {
+    modoToque = false;
+    document.body.classList.remove('toque');
+    soltarJoystick(); toque.ataque = false;
+  }
+});
+document.addEventListener('gesturestart', (ev) => ev.preventDefault());
+window.addEventListener('orientationchange', () => setTimeout(redimensionar, 120));
+
+// estado visual dos botões (recarga + poções), chamado uma vez por frame
+let ultimoEstadoBotoes = '';
+function atualizarBotoesMobile() {
+  if (!modoToque || !pronto) return;
+  const cdA = clamp(ler(17) / Math.max(1, cdMax.ataque), 0, 1);
+  const cdD = clamp(ler(18) / Math.max(1, cdMax.dash), 0, 1);
+  const cdN = clamp(ler(19) / Math.max(1, cdMax.nova), 0, 1);
+  const cdB = (typeof mec !== 'undefined') ? clamp(mec.bonkCd / Math.max(0.1, mec.bonkCdMax), 0, 1) : 0;
+  const chave = cdA.toFixed(2) + '/' + cdD.toFixed(2) + '/' + cdN.toFixed(2) + '/' + cdB.toFixed(2) + '/' + ler(12);
+  if (chave === ultimoEstadoBotoes) return;
+  ultimoEstadoBotoes = chave;
+  btnAtaque.style.setProperty('--cd', cdA.toFixed(3));
+  btnDash.style.setProperty('--cd', cdD.toFixed(3));
+  btnNova.style.setProperty('--cd', cdN.toFixed(3));
+  btnBonk.style.setProperty('--cd', cdB.toFixed(3));
+  pocaoQtd.textContent = ler(12);
+}
 
 function montarInput() {
   let bits = 0;
@@ -276,19 +771,27 @@ function montarInput() {
   if (teclas.has('KeyS') || teclas.has('ArrowDown')) bits |= 2;
   if (teclas.has('KeyA') || teclas.has('ArrowLeft')) bits |= 4;
   if (teclas.has('KeyD') || teclas.has('ArrowRight')) bits |= 8;
-  // Joystick: converte o vetor da tela para os eixos do mundo isométrico
-  if (Math.abs(toque.x) > 0.35 || Math.abs(toque.y) > 0.35) {
-    const mx = toque.x + 2 * toque.y, my = 2 * toque.y - toque.x;
-    if (my < -0.4) bits |= 1;
-    if (my > 0.4) bits |= 2;
-    if (mx < -0.4) bits |= 4;
-    if (mx > 0.4) bits |= 8;
+  if (mouse.esquerdo || teclas.has('KeyJ')) bits |= 16;
+  if (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouse.direito) bits |= 32;
+  if (teclas.has('Space') || teclas.has('KeyK')) bits |= 64;
+  if (teclas.has('KeyQ')) bits |= 128;
+  if (teclas.has('KeyR') && ler(1) === 1) bits |= 256;   // renascer só quando morto
+
+  // joystick: vetor da tela vira os mesmos bits do WASD (8 direções)
+  const zonaMorta = 0.30;
+  if (toque.joyY < -zonaMorta) bits |= 1;
+  if (toque.joyY > zonaMorta) bits |= 2;
+  if (toque.joyX < -zonaMorta) bits |= 4;
+  if (toque.joyX > zonaMorta) bits |= 8;
+  if (toque.ataque) bits |= 16;
+  // dash/nova/poção/renascer: toque rápido fica guardado até o próximo tick
+  if (toque.dashPendente) { bits |= 32; toque.dashPendente = false; }
+  if (toque.novaPendente) { bits |= 64; toque.novaPendente = false; }
+  if (toque.pocaoPendente) { bits |= 128; toque.pocaoPendente = false; }
+  if (toque.renascerPendente) {
+    if (ler(1) === 1) bits |= 256;
+    toque.renascerPendente = false;
   }
-  if (mouse.esquerdo || teclas.has('KeyJ') || toque.ataque) bits |= 16;
-  if (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouse.direito || toque.dash) bits |= 32;
-  if (teclas.has('Space') || teclas.has('KeyK') || toque.nova) bits |= 64;
-  if (teclas.has('KeyQ') || toque.pocao) bits |= 128;
-  if ((teclas.has('KeyR') || toque.renascer) && ler(1) === 1) bits |= 256;   // renascer só quando morto
   return bits;
 }
 
@@ -310,16 +813,35 @@ function telaParaMundo(sx, sy) {
   const b = (sy - H / 2) / escala;        // = (dx + dy) * 0.25
   return { x: cam.x + a + 2 * b, y: cam.y + 2 * b - a };
 }
+let alvoAutomatico = null;   // posição do inimigo mirado (só p/ desenhar o anel)
 function mira() {
-  if (document.body.classList.contains('toque') && !mouse.dentro) {
-    // Mobile: mira na direção do joystick, ou para onde o personagem olha
-    let dx = toque.x + 2 * toque.y, dy = 2 * toque.y - toque.x;
-    const l = Math.hypot(dx, dy);
-    if (l < 0.2) { dx = ler(15) / 1000; dy = ler(16) / 1000; }
-    else { dx /= l; dy /= l; }
-    return { x: Math.round(dx * 1000), y: Math.round(dy * 1000) };
-  }
   const px = ler(13) / 100, py = ler(14) / 100;
+  if (modoToque) {
+    // mira automática: inimigo vivo mais próximo (até 11 unidades)
+    let melhor = null, melhorDist = 121;
+    for (let i = 0; i < INI_MAX; i++) {
+      const b = INI_BASE + i * INI_STRIDE;
+      if (ler(b) !== 1) continue;
+      const ex = ler(b + 2) / 100, ey = ler(b + 3) / 100;
+      const d = (ex - px) * (ex - px) + (ey - py) * (ey - py);
+      if (d < melhorDist) { melhorDist = d; melhor = { x: ex, y: ey }; }
+    }
+    alvoAutomatico = melhor;
+    if (melhor) {
+      const dx = melhor.x - px, dy = melhor.y - py;
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: Math.round(dx / len * 1000), y: Math.round(dy / len * 1000) };
+    }
+    // sem alvo: encara a direção do joystick, senão mantém a atual
+    if (Math.hypot(toque.joyX, toque.joyY) > 0.3) {
+      const a = toque.joyX, b2 = toque.joyY;
+      let dx = a + 2 * b2, dy = 2 * b2 - a;   // tela -> mundo (inversa isométrica)
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: Math.round(dx / len * 1000), y: Math.round(dy / len * 1000) };
+    }
+    return { x: ler(15), y: ler(16) };
+  }
+  alvoAutomatico = null;
   const m = telaParaMundo(mouse.x, mouse.y);
   let dx = m.x - px, dy = m.y - py;
   const len = Math.hypot(dx, dy);
@@ -379,7 +901,7 @@ function explosao(x, y, cor, n, velocidade, tamanho, vida) {
   }
 }
 
-const CORES_EVENTO = ['#ffd9a0', '#ffb02e', '#7ee787', '#ffd94d'];
+const CORES_EVENTO = ['#ffd9a0', '#ffb02e', '#7ee787', '#ffd94d', '#ffe9b0'];
 function consumirEventos() {
   for (let i = 0; i < EV_MAX; i++) {
     const b = EV_BASE + i * EV_STRIDE;
@@ -1366,7 +1888,90 @@ function formatarTempo(seg) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
+/* HUD do celular: barras de vida/mana/XP no topo, nada embaixo
+   (embaixo ficam joystick e botões). */
+function barraHUD(x, y, w, h, frac, cor1, cor2, rotulo) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,5,14,0.82)';
+  ctx.strokeStyle = 'rgba(201,164,74,0.6)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.fill(); ctx.stroke();
+  const f = clamp(frac, 0, 1);
+  if (f > 0.004) {
+    const grad = ctx.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, cor2); grad.addColorStop(1, cor1);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.roundRect(x + 1.5, y + 1.5, (w - 3) * f, h - 3, 4); ctx.fill();
+  }
+  ctx.restore();
+  texto(rotulo, x + w / 2, y + h / 2 + 0.5, 12.5, '#fff3da');
+}
+function desenharHUDToque(tempo) {
+  const onda = ler(2), nivel = ler(5);
+  const xp = ler(6), xpProx = Math.max(1, ler(7));
+  const hp = ler(8), hpMax = Math.max(1, ler(9));
+  const mana = ler(10), manaMax = Math.max(1, ler(11));
+  const combo = ler(21), comboTimer = ler(22);
+  const margem = 12, larg = W - margem * 2;
+
+  // linha 1: onda · tempo · score
+  painel(margem, 10, larg, 40);
+  texto('ONDA ' + onda, margem + larg * 0.17, 31, 18, '#f2dfae');
+  texto(formatarTempo(ler(27)), W / 2, 31, 17, '#b8c7e0');
+  texto('SCORE ' + ler(30), margem + larg * 0.83, 31, 16, '#ffd94d');
+
+  // linhas 2 e 3: vida e mana
+  barraHUD(margem, 56, larg, 20, hp / hpMax, '#7d1020', '#e0475a',
+    'VIDA  ' + Math.max(0, hp) + '/' + hpMax);
+  barraHUD(margem, 80, larg, 16, mana / manaMax, '#143a7d', '#4da3ff',
+    'MANA  ' + Math.max(0, mana) + '/' + manaMax);
+
+  // linha 4: nível/XP · abates · ouro (XP como barrinha atrás do texto)
+  const yStats = 100;
+  painel(margem, yStats, larg, 26);
+  ctx.save();
+  ctx.fillStyle = 'rgba(122,63,209,0.55)';
+  const fracXP = clamp(xp / xpProx, 0, 1);
+  if (fracXP > 0.004) {
+    ctx.beginPath(); ctx.roundRect(margem + 1.5, yStats + 1.5, (larg - 3) * fracXP, 23, 7); ctx.fill();
+  }
+  ctx.restore();
+  texto('Nv. ' + nivel + ' · Arma ' + ler(29), margem + larg * 0.20, yStats + 14, 14, '#efe2ff');
+  texto('Abates ' + ler(3) + ' · Restam ' + ler(20), W / 2, yStats + 14, 14, '#e8dcc3');
+  texto('Ouro ' + ler(4), margem + larg * 0.86, yStats + 14, 14, '#ffd94d');
+
+  // barra do chefe abaixo das barras
+  if (ler(26) > 0) {
+    const y = 140;
+    texto('☠  O CHEFE DESPERTOU  ☠', W / 2, y, 16, '#ff7a86');
+    barraHUD(margem, y + 12, larg, 18, ler(25) / Math.max(1, ler(26)), '#6e1220', '#ff5a6a',
+      Math.max(0, ler(25)) + ' / ' + ler(26));
+  }
+
+  // combo no meio-direita, acima dos botões
+  if (combo >= 5) {
+    const pulso = 1 + 0.10 * Math.sin(tempo * 10);
+    const cx = W - 78, cy = H * 0.40;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(pulso, pulso); ctx.rotate(-0.05);
+    texto('x' + combo, 0, -13, 44, combo >= 20 ? '#ff5a3c' : '#ffb02e');
+    texto('COMBO', 0, 18, 18, '#ffe9b0');
+    ctx.restore();
+    const largCombo = 104, frac = clamp(comboTimer / Math.max(1, cdMax.combo), 0, 1);
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,5,14,0.8)';
+    ctx.fillRect(cx - largCombo / 2, cy + 36, largCombo, 7);
+    ctx.fillStyle = '#ffb02e';
+    ctx.fillRect(cx - largCombo / 2, cy + 36, largCombo * frac, 7);
+    ctx.restore();
+  }
+
+  if (performance.now() < avisoSom) {
+    texto(mudo ? 'Som desligado' : 'Som ligado', W / 2, 172, 17, '#ffe9b0');
+  }
+}
+
 function desenharHUD(tempo) {
+  if (modoToque) { desenharHUDToque(tempo); return; }
   const onda = ler(2), kills = ler(3), ouro = ler(4), nivel = ler(5);
   const xp = ler(6), xpProx = Math.max(1, ler(7));
   const hp = ler(8), hpMax = Math.max(1, ler(9));
@@ -1374,26 +1979,31 @@ function desenharHUD(tempo) {
   const pocoes = ler(12), combo = ler(21), comboTimer = ler(22);
 
   // topo central: onda / tempo / score
-  const largTopo = 360;
+  const estreito = W < 760;
+  const largTopo = Math.min(360, W - 16);
   painel(W / 2 - largTopo / 2, 12, largTopo, 46);
-  texto('ONDA ' + onda, W / 2 - 112, 36, 21, '#f2dfae');
+  texto('ONDA ' + onda, W / 2 - largTopo * 0.31, 36, 21, '#f2dfae');
   texto(formatarTempo(ler(27)), W / 2, 36, 19, '#b8c7e0');
-  texto('SCORE ' + ler(30), W / 2 + 112, 36, 18, '#ffd94d');
+  texto('SCORE ' + ler(30), W / 2 + largTopo * 0.31, 36, 18, '#ffd94d');
 
   // topo esquerdo: nível, arma, kills, ouro, poções
-  painel(14, 12, 212, 118);
-  texto('Nível ' + nivel, 28, 34, 19, '#f2dfae', 'left');
-  texto('Arma nv. ' + ler(29), 212, 34, 14, '#b8c7e0', 'right');
-  texto('Abates: ' + kills, 28, 60, 16, '#e8dcc3', 'left');
-  texto('Inimigos: ' + ler(20), 212, 60, 14, '#e8a0a8', 'right');
-  elipse(36, 86, 8, 8, '#c9932a'); elipse(36, 86, 5.6, 5.6, '#ffd94d');
-  texto('Ouro: ' + ouro, 52, 87, 16, '#ffd94d', 'left');
-  texto('Poções: ' + pocoes + '  (Q)', 28, 112, 15, '#ff9aa6', 'left');
+  // (em tela estreita desce para nao sobrepor o painel central)
+  const yEsq = estreito ? 66 : 12;
+  painel(14, yEsq, 212, 118);
+  texto('Nível ' + nivel, 28, yEsq + 22, 19, '#f2dfae', 'left');
+  texto('Arma nv. ' + ler(29), 212, yEsq + 22, 14, '#b8c7e0', 'right');
+  texto('Abates: ' + kills, 28, yEsq + 48, 16, '#e8dcc3', 'left');
+  texto('Inimigos: ' + ler(20), 212, yEsq + 48, 14, '#e8a0a8', 'right');
+  elipse(36, yEsq + 74, 8, 8, '#c9932a'); elipse(36, yEsq + 74, 5.6, 5.6, '#ffd94d');
+  texto('Ouro: ' + ouro, 52, yEsq + 75, 16, '#ffd94d', 'left');
+  texto('Poções: ' + pocoes + '  (Q)', 28, yEsq + 100, 15, '#ff9aa6', 'left');
 
-  // topo direito: ajuda curta
-  painel(W - 226, 12, 212, 62);
-  texto('WASD mover · Mouse mirar', W - 120, 32, 13.5, '#cbb98f');
-  texto('M ' + (mudo ? 'som desligado' : 'som ligado'), W - 120, 54, 13.5, '#9b8b74');
+  // topo direito: ajuda curta (some em tela estreita)
+  if (!estreito) {
+    painel(W - 226, 12, 212, 62);
+    texto('WASD · Mouse mirar · E bonk', W - 120, 32, 13.5, '#cbb98f');
+    texto('M ' + (mudo ? 'som desligado' : 'som ligado'), W - 120, 54, 13.5, '#9b8b74');
+  }
 
   // barra do chefe
   if (ler(26) > 0) {
@@ -1446,7 +2056,7 @@ function desenharHUD(tempo) {
   const tam = clamp(Math.min(W, H) * 0.068, 46, 60);
   const cySkill = H - 44 - tam / 2;
   const espaco = tam + 16;
-  const cx0 = W / 2 - espaco * 1.5;
+  const cx0 = W / 2 - espaco * 2;
   desenharSlotSkill(cx0, cySkill, tam, 'Ataque', 'MOUSE', ler(17), cdMax.ataque, '#ffd94d', (x, y, t) => {
     ctx.save(); ctx.translate(x, y); ctx.rotate(-0.7);
     linha(0, t * 0.30, 0, -t * 0.34, 4.4, '#cfdcf2');
@@ -1476,6 +2086,15 @@ function desenharHUD(tempo) {
     elipse(x - t * 0.06, y + t * 0.02, t * 0.06, t * 0.09, 'rgba(255,255,255,0.6)');
     ctx.fillStyle = '#8a6a42'; ctx.fillRect(x - t * 0.07, y - t * 0.30, t * 0.14, t * 0.16);
   }, pocoes);
+
+  desenharSlotSkill(cx0 + espaco * 4, cySkill, tam, 'Bonk', 'E',
+    Math.round(mec.bonkCd * 60), Math.round(mec.bonkCdMax * 60), '#ffb02e', (x, y, t) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(0.7);
+    linha(0, t * 0.34, 0, -t * 0.10, 4.6, '#7a4e28');
+    ctx.fillStyle = '#4a4058'; ctx.strokeStyle = '#c9a44a'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(-t * 0.30, -t * 0.40, t * 0.60, t * 0.34, 4); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
 
   // combo grande
   if (combo >= 5) {
@@ -1509,43 +2128,51 @@ function desenharTitulo(tempo) {
   grad.addColorStop(1, 'rgba(6,3,10,0.92)');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
-  const cy = H * 0.34;
-  desenharBrilho(brilhoVermelho, W / 2, cy, Math.min(W, H) * 0.42, 0.5);
-  texto('W A R L O R D', W / 2, cy, Math.min(clamp(W * 0.052, 34, 76), W / 7.5), '#e0475a');
-  texto('W A R L O R D', W / 2, cy - 2, Math.min(clamp(W * 0.052, 34, 76), W / 7.5), 'rgba(255,214,170,0.35)');
-  linha(W / 2 - 240, cy + 52, W / 2 - 26, cy + 52, 2, '#c9a44a');
-  linha(W / 2 + 26, cy + 52, W / 2 + 240, cy + 52, 2, '#c9a44a');
-  poligono([[W / 2, cy + 40], [W / 2 + 11, cy + 52], [W / 2, cy + 64], [W / 2 - 11, cy + 52]], '#c22e3d');
-  texto('Blood and Stone. Sobreviva às ondas, o chefe desperta a cada cinco.', W / 2, cy + 92, Math.min(18, W / 30), '#d8c9a3', 'center', 'italic');
+  const cy = modoToque ? H * 0.15 : H * 0.26;
+  desenharBrilho(brilhoVermelho, W / 2, cy + 20, Math.min(W, H) * 0.42, 0.5);
+  const tamTitulo = clamp(W * 0.085, 34, 92);
+  texto('W A R L O R D', W / 2, cy, tamTitulo, '#e0475a');
+  texto('W A R L O R D', W / 2, cy - 2, tamTitulo, 'rgba(255,214,170,0.35)');
+  texto('B L O O D   A N D   S T O N E', W / 2, cy + tamTitulo * 0.72, clamp(W * 0.034, 15, 34), '#ffd94d');
+  const yDiv = cy + tamTitulo * 0.72 + 34;
+  const meiaLinha = Math.min(240, W / 2 - 16);
+  linha(W / 2 - meiaLinha, yDiv, W / 2 - 26, yDiv, 2, '#c9a44a');
+  linha(W / 2 + 26, yDiv, W / 2 + meiaLinha, yDiv, 2, '#c9a44a');
+  poligono([[W / 2, yDiv - 12], [W / 2 + 11, yDiv], [W / 2, yDiv + 12], [W / 2 - 11, yDiv]], '#c22e3d');
+  texto('Sobreviva às ondas. O chefe desperta a cada cinco.', W / 2, yDiv + 34, clamp(W * 0.038, 12.5, 18), '#d8c9a3', 'center', 'italic');
 
-  const linhas = document.body.classList.contains('toque') ? [
-    ['Joystick', 'mover'],
-    ['ATACAR', 'segurar para atacar'],
-    ['DASH', 'dash'],
-    ['NOVA', 'nova de fogo'],
-    ['POÇÃO', 'beber poção'],
-    ['Toque', 'começar e renascer']
+  const linhas = modoToque ? [
+    ['Joystick', 'mover · correr acelera'],
+    ['ATACAR', 'segurar: mira automática'],
+    ['BONK', 'martelada em área'],
+    ['DASH / NOVA', 'avanço · explosão de fogo'],
+    ['POÇÃO', 'recupera vida'],
+    ['Gemas e ouro', 'coleta, cartas e loja']
   ] : [
-    ['W A S D', 'mover'],
-    ['Mouse', 'mirar · segurar para atacar (ou J)'],
-    ['Shift / botão direito', 'dash'],
+    ['W A S D', 'mover · correr sem parar acelera'],
+    ['Mouse', 'mirar · segurar p/ atacar (ou J)'],
+    ['E', 'BONK: martelada em área'],
+    ['Shift / botão direito', 'dash (encadeia na recarga)'],
     ['Espaço / K', 'nova de fogo'],
-    ['Q', 'beber poção'],
-    ['M', 'ligar / desligar o som']
+    ['Q', 'beber poção · M som'],
+    ['Armas automáticas', 'atiram sozinhas · gemas = nível']
   ];
-  const largPainel = Math.min(520, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = cy + 126;
+  const largPainel = Math.min(540, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = yDiv + 58;
+  const tamLinha = modoToque ? clamp(W * 0.034, 11.5, 14) : clamp(W * 0.036, 11.5, 16);
   painel(xPainel, yPainel, largPainel, linhas.length * 30 + 26);
   linhas.forEach((l, i) => {
     const y = yPainel + 30 + i * 30;
-    texto(l[0], xPainel + largPainel * 0.42, y, Math.min(16, W / 26), '#ffd94d', 'right');
-    texto(l[1], xPainel + largPainel * 0.46, y, Math.min(16, W / 26), '#e8dcc3', 'left', 'normal');
+    texto(l[0], xPainel + largPainel * 0.36, y, tamLinha, '#ffd94d', 'right');
+    texto(l[1], xPainel + largPainel * 0.395, y, tamLinha, '#e8dcc3', 'left', 'normal');
   });
 
-  const pisca = 0.55 + 0.45 * Math.sin(tempo * 4);
-  ctx.save(); ctx.globalAlpha = pisca;
-  texto(document.body.classList.contains('toque') ? 'Toque na tela para começar' : 'Clique ou pressione uma tecla para começar', W / 2, yPainel + linhas.length * 30 + 66, Math.min(20, W / 21), '#fff3da');
-  ctx.restore();
-  texto('Simulação em WebAssembly, compilada da linguagem Blood', W / 2, H - 34, 13, '#8a7a5f', 'center', 'italic');
+  if (!modoToque) {
+    const pisca = 0.55 + 0.45 * Math.sin(tempo * 4);
+    ctx.save(); ctx.globalAlpha = pisca;
+    texto('Clique ou pressione uma tecla para começar', W / 2, yPainel + linhas.length * 30 + 66, clamp(W * 0.048, 15, 20), '#fff3da');
+    ctx.restore();
+    texto('Simulação em WebAssembly, compilada da linguagem Blood', W / 2, H - 34, 13, '#8a7a5f', 'center', 'italic');
+  }
   ctx.restore();
 }
 
@@ -1556,11 +2183,11 @@ function desenharMorte(tempo) {
   grad.addColorStop(1, 'rgba(5,0,4,0.92)');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
-  const cy = H * 0.36;
-  texto('V O C Ê   M O R R E U', W / 2, cy, clamp(W * 0.046, 32, 68), '#c22e3d');
-  texto('A pedra bebeu o seu sangue.', W / 2, cy + 54, 18, '#d8c9a3', 'center', 'italic');
+  const cy = modoToque ? H * 0.22 : H * 0.36;
+  texto('V O C Ê   M O R R E U', W / 2, cy, clamp(W * 0.07, 26, 68), '#c22e3d');
+  texto('O Warlord caiu. A pedra bebeu o seu sangue.', W / 2, cy + 48, clamp(W * 0.04, 13, 17), '#d8c9a3', 'center', 'italic');
 
-  const largPainel = Math.min(440, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = cy + 92;
+  const largPainel = Math.min(440, W - 28), xPainel = W / 2 - largPainel / 2, yPainel = cy + 82;
   painel(xPainel, yPainel, largPainel, 196);
   const stats = [
     ['Score', ler(30)],
@@ -1576,10 +2203,12 @@ function desenharMorte(tempo) {
     texto(String(st[1]), xPainel + largPainel - 34, y, 17, '#fff3da', 'right');
   });
 
-  const pisca = 0.55 + 0.45 * Math.sin(tempo * 4);
-  ctx.save(); ctx.globalAlpha = pisca;
-  texto(document.body.classList.contains('toque') ? 'Toque na tela para renascer' : 'Pressione R para renascer', W / 2, yPainel + 238, 23, '#ffd94d');
-  ctx.restore();
+  if (!modoToque) {
+    const pisca = 0.55 + 0.45 * Math.sin(tempo * 4);
+    ctx.save(); ctx.globalAlpha = pisca;
+    texto('Pressione R para renascer', W / 2, yPainel + 238, 23, '#ffd94d');
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -1587,8 +2216,9 @@ function desenharCarregando(tempo) {
   ctx.save();
   ctx.fillStyle = '#07050a'; ctx.fillRect(0, 0, W, H);
   desenharBrilho(brilhoVermelho, W / 2, H / 2 - 30, 180, 0.5 + 0.2 * Math.sin(tempo * 3));
-  texto('W A R L O R D', W / 2, H / 2 - 40, 40, '#e0475a');
-  texto('Carregando a simulação em WebAssembly…', W / 2, H / 2 + 16, 18, '#d8c9a3');
+  texto('W A R L O R D', W / 2, H / 2 - 52, clamp(W * 0.07, 26, 52), '#e0475a');
+  texto('B L O O D   A N D   S T O N E', W / 2, H / 2 - 12, clamp(W * 0.03, 13, 22), '#ffd94d');
+  texto('Carregando a simulação em WebAssembly…', W / 2, H / 2 + 28, clamp(W * 0.04, 14, 18), '#d8c9a3');
   ctx.restore();
 }
 
@@ -1706,6 +2336,653 @@ function desenharCosmeticos() {
   }
 }
 
+/* =====================================================================
+   MECÂNICAS EXTRAS (camada do navegador, por cima da simulação Blood)
+   Inspiradas em Vampire Survivors e MegaBonk, sem copiar arte/assets:
+   - armas automáticas que disparam sozinhas no inimigo mais próximo
+   - gemas de XP e moedas no chão, com ímã de coleta
+   - escolha de 1 entre 3 cartas ao subir de nível (pausa o jogo)
+   - bonk pesado em área, com impacto e knockback forte
+   - corrida (sprint) e dash encadeado quando o dash normal recarrega
+   - elite periódico que dropa baú; baú dá ouro, poção e uma carta
+   - loja rápida entre ondas, comprando com o ouro coletado
+   A simulação Blood continua dona de movimento base, IA, ondas, dano
+   do ataque principal e drops dela. Esta camada escreve no estado
+   compartilhado (hp/xp/ouro/posições) para aplicar o resto.
+   ===================================================================== */
+const mec = {
+  danoMult: 1,          // multiplicador de dano das armas extras e do bonk
+  projeteis: 1,         // projéteis por disparo da arma automática
+  areaMult: 1,          // área do bonk
+  regen: 0,             // vida por segundo
+  imaRaio: 2.6,         // raio do ímã de gemas/moedas
+  velBonus: 0,          // bônus fracionário de velocidade
+  orbes: 0,             // orbes orbitais (0..3)
+  bonkCdMax: 2.4, bonkCd: 0, bonkAnim: 0,
+  autoCd: 0, autoIntervalo: 0.85,
+  sprintTempo: 0, dashCadeiaCd: 0,
+  regenAcum: 0, eliteTimer: 35, eliteSlot: -1, elitePos: null,
+  pausado: false, filaCartas: 0, lojaPendente: false,
+  prevNivel: 1, prevOnda: 1, prevEstado: 0, prevSlots: null,
+  dashAnterior: false, bonkAnterior: false
+};
+const gemas = [];       // {x,y,valor,vx,vy,tempo}
+const moedas = [];      // {x,y,valor,vx,vy,tempo}
+const tirosAuto = [];   // {x,y,vx,vy,alvo,vida}
+const baus = [];        // {x,y,tempo}
+let orbeAngulo = 0;
+let hitstop = 0;        // congelamento curtinho no impacto do bonk
+
+function resetarMecanicas() {
+  mec.danoMult = 1; mec.projeteis = 1; mec.areaMult = 1; mec.regen = 0;
+  mec.imaRaio = 2.6; mec.velBonus = 0; mec.orbes = 0;
+  mec.bonkCdMax = 2.4; mec.bonkCd = 0; mec.bonkAnim = 0;
+  mec.autoCd = 0.4; mec.sprintTempo = 0; mec.dashCadeiaCd = 0;
+  mec.regenAcum = 0; mec.eliteTimer = 35; mec.eliteSlot = -1; mec.elitePos = null;
+  mec.filaCartas = 0; mec.lojaPendente = false; mec.pausado = false;
+  gemas.length = 0; moedas.length = 0; tirosAuto.length = 0; baus.length = 0;
+  fecharOverlays();
+  if (pronto) { mec.prevNivel = ler(5); mec.prevOnda = ler(2); mec.prevEstado = ler(1); }
+}
+function posJogador() { return { x: ler(13) / 100, y: ler(14) / 100 }; }
+function escrever(i, v) { E[i] = BigInt(Math.round(v)); }
+
+function inimigosVivos() {
+  const lista = [];
+  for (let i = 0; i < INI_MAX; i++) {
+    const b = INI_BASE + i * INI_STRIDE;
+    if (ler(b) !== 1) continue;
+    lista.push({ slot: i, base: b, tipo: ler(b + 1), x: ler(b + 2) / 100, y: ler(b + 3) / 100, hp: ler(b + 4) });
+  }
+  return lista;
+}
+
+/* Dano da camada extra. A simulação só processa a morte no golpe dela,
+   então o golpe fatal daqui desativa o slot e credita abate/score;
+   a gema de XP nasce na detecção de morte, igual aos outros abates. */
+function danificarInimigo(base, dano, dirX, dirY, knock) {
+  if (ler(base) !== 1) return;
+  const x = ler(base + 2) / 100, y = ler(base + 3) / 100;
+  const tipo = ler(base + 1);
+  if (knock > 0) {
+    escrever(base + 2, clamp(x + dirX * knock, -ARENA + 0.6, ARENA - 0.6) * 100);
+    escrever(base + 3, clamp(y + dirY * knock, -ARENA + 0.6, ARENA - 0.6) * 100);
+  }
+  const hpNovo = ler(base + 4) - Math.round(dano);
+  flutuantes.push({ x, y, valor: Math.round(dano), tipo: knock > 1 ? 1 : 4, vida: 0, vidaMax: 0.85 });
+  if (hpNovo <= 0) {
+    escrever(base, 0);
+    escrever(3, ler(3) + 1);                       // abates
+    escrever(30, ler(30) + 10 + tipo * 6);         // score
+    if (tipo === 5) escrever(25, 0);               // hp do chefe
+    explosao(x, y, tipo === 5 ? '#ffb02e' : '#c22e3d', tipo === 5 ? 70 : 16, 2.8, 3.2, 0.8);
+    aneis.push({ x, y, r: 0.2, vida: 0, vidaMax: 0.5, cor: '255,190,90' });
+    somMorte();
+  } else {
+    escrever(base + 4, hpNovo);
+    escrever(base + 8, 6);                          // flash de dano
+  }
+}
+
+/* ---- mortes, gemas, moedas, elite e baús ---- */
+const XP_POR_TIPO = [6, 6, 9, 12, 16, 90];
+function detectarMortes() {
+  if (!mec.prevSlots) {
+    mec.prevSlots = new Float64Array(INI_MAX * 4);
+  }
+  for (let i = 0; i < INI_MAX; i++) {
+    const b = INI_BASE + i * INI_STRIDE;
+    const ativo = ler(b), tipo = ler(b + 1);
+    const x = ler(b + 2) / 100, y = ler(b + 3) / 100;
+    const antes = mec.prevSlots[i * 4];
+    if (antes === 1 && ativo !== 1 && comecou && ler(1) === 0) {
+      const px = mec.prevSlots[i * 4 + 2], py = mec.prevSlots[i * 4 + 3];
+      const tipoAntes = mec.prevSlots[i * 4 + 1];
+      gemas.push({ x: px, y: py, valor: XP_POR_TIPO[tipoAntes] || 6, vx: 0, vy: 0, tempo: Math.random() * 6 });
+      if (Math.random() < 0.52 || tipoAntes >= 3) {
+        moedas.push({ x: px + (Math.random() - 0.5) * 0.8, y: py + (Math.random() - 0.5) * 0.8,
+          valor: 5 + Math.floor(Math.random() * 8) + tipoAntes * 3, vx: 0, vy: 0, tempo: Math.random() * 6 });
+      }
+      if (i === mec.eliteSlot) {
+        mec.eliteSlot = -1;
+        baus.push({ x: px, y: py, tempo: 0 });
+        flutuantes.push({ x: px, y: py, valor: 'BAÚ!', tipo: 3, vida: 0, vidaMax: 1.4 });
+        somNivel();
+      }
+      if (tipoAntes === 5) baus.push({ x: px, y: py, tempo: 0 });   // chefe dropa baú
+    }
+    mec.prevSlots[i * 4] = ativo;
+    mec.prevSlots[i * 4 + 1] = tipo;
+    mec.prevSlots[i * 4 + 2] = x;
+    mec.prevSlots[i * 4 + 3] = y;
+  }
+  if (gemas.length > 220) gemas.splice(0, gemas.length - 220);
+  if (moedas.length > 160) moedas.splice(0, moedas.length - 160);
+}
+
+function ganharXP(valor) {
+  escrever(6, ler(6) + valor);
+  // a simulação só checa nível ao conceder XP dela; aqui o nível é
+  // fechado na hora, imitando os números dela (hp máx +14, curva ~x1.55)
+  let guard = 0;
+  while (ler(6) >= ler(7) && guard++ < 8) {
+    escrever(6, ler(6) - ler(7));
+    escrever(7, Math.round(ler(7) * 1.55) + 8);
+    escrever(5, ler(5) + 1);
+    escrever(9, ler(9) + 14);
+    escrever(8, Math.min(ler(9), ler(8) + 14));
+    mec.prevNivel = ler(5);       // já contabilizado: não duplicar a carta
+    mec.filaCartas++;
+    const p = posJogador();
+    explosao(p.x, p.y, '#ffe98a', 42, 2.6, 3.2, 1.0);
+    somNivel();
+  }
+}
+
+function coletarItens(dt) {
+  const p = posJogador();
+  const mover = (item, aoColetar) => {
+    const dx = p.x - item.x, dy = p.y - item.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < mec.imaRaio) {
+      const forca = 26 * (1 - dist / (mec.imaRaio + 0.001)) + 9;
+      item.vx += dx / (dist || 1) * forca * dt;
+      item.vy += dy / (dist || 1) * forca * dt;
+    }
+    item.vx *= Math.pow(0.02, dt); item.vy *= Math.pow(0.02, dt);
+    item.x += item.vx * dt; item.y += item.vy * dt;
+    item.tempo += dt;
+    if (dist < 0.75) { aoColetar(); return false; }
+    return true;
+  };
+  for (let i = gemas.length - 1; i >= 0; i--) {
+    if (!mover(gemas[i], () => { ganharXP(gemas[i].valor); somPickup(); })) gemas.splice(i, 1);
+  }
+  for (let i = moedas.length - 1; i >= 0; i--) {
+    if (!mover(moedas[i], () => {
+      escrever(4, ler(4) + moedas[i].valor);
+      flutuantes.push({ x: p.x, y: p.y, valor: moedas[i].valor, tipo: 3, vida: 0, vidaMax: 0.8 });
+      somPickup();
+    })) moedas.splice(i, 1);
+  }
+  for (let i = baus.length - 1; i >= 0; i--) {
+    const bau = baus[i];
+    bau.tempo += dt;
+    if (Math.hypot(p.x - bau.x, p.y - bau.y) < 1.15) {
+      baus.splice(i, 1);
+      const ouro = 35 + ler(2) * 9;
+      escrever(4, ler(4) + ouro);
+      escrever(12, ler(12) + 1);
+      escrever(8, Math.min(ler(9), ler(8) + Math.round(ler(9) * 0.3)));
+      flutuantes.push({ x: bau.x, y: bau.y, valor: ouro + ' ouro', tipo: 3, vida: 0, vidaMax: 1.5 });
+      explosao(bau.x, bau.y, '#ffd94d', 46, 3.2, 3.4, 0.9);
+      aneis.push({ x: bau.x, y: bau.y, r: 0.3, vida: 0, vidaMax: 0.7, cor: '255,217,77' });
+      somNivel();
+      mec.filaCartas++;            // baú também rende uma carta
+    }
+  }
+}
+
+/* ---- armas automáticas e orbes ---- */
+function dispararArmaAutomatica() {
+  const p = posJogador();
+  const alvos = inimigosVivos()
+    .map(e => ({ e, d: (e.x - p.x) ** 2 + (e.y - p.y) ** 2 }))
+    .filter(o => o.d < 169)
+    .sort((a, b) => a.d - b.d);
+  if (!alvos.length) return false;
+  for (let i = 0; i < mec.projeteis; i++) {
+    const alvo = alvos[Math.min(i, alvos.length - 1)].e;
+    const dx = alvo.x - p.x, dy = alvo.y - p.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const desvio = (i - (mec.projeteis - 1) / 2) * 0.09;
+    const cos = Math.cos(desvio), sen = Math.sin(desvio);
+    const vx = (dx / dist * cos - dy / dist * sen) * 15;
+    const vy = (dx / dist * sen + dy / dist * cos) * 15;
+    tirosAuto.push({ x: p.x, y: p.y, vx, vy, alvo: alvo.slot, vida: 1.6 });
+  }
+  tom(720, 1180, 0.09, 'triangle', 0.07);
+  return true;
+}
+function atualizarTirosAuto(dt) {
+  for (let i = tirosAuto.length - 1; i >= 0; i--) {
+    const t = tirosAuto[i];
+    t.vida -= dt;
+    const b = INI_BASE + t.alvo * INI_STRIDE;
+    if (ler(b) === 1) {   // persegue de leve o alvo
+      const dx = ler(b + 2) / 100 - t.x, dy = ler(b + 3) / 100 - t.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      t.vx += dx / dist * 34 * dt; t.vy += dy / dist * 34 * dt;
+      const vel = Math.hypot(t.vx, t.vy) || 1;
+      t.vx = t.vx / vel * 15; t.vy = t.vy / vel * 15;
+    }
+    t.x += t.vx * dt; t.y += t.vy * dt;
+    let acertou = false;
+    for (const e of inimigosVivos()) {
+      if (Math.hypot(e.x - t.x, e.y - t.y) < 0.62) {
+        const vel = Math.hypot(t.vx, t.vy) || 1;
+        danificarInimigo(e.base, 17 * mec.danoMult, t.vx / vel, t.vy / vel, 0.35);
+        explosao(t.x, t.y, '#ffd94d', 6, 1.8, 2.4, 0.4);
+        acertou = true;
+        break;
+      }
+    }
+    if (acertou || t.vida <= 0 || Math.abs(t.x) > ARENA + 2 || Math.abs(t.y) > ARENA + 2) {
+      tirosAuto.splice(i, 1);
+    }
+  }
+}
+let orbeTimer = 0;
+function atualizarOrbes(dt) {
+  if (!mec.orbes) return;
+  orbeAngulo += dt * 2.7;
+  orbeTimer -= dt;
+  if (orbeTimer > 0) return;
+  orbeTimer = 0.3;   // golpe do orbe a cada 0,3s em quem estiver encostando
+  const p = posJogador();
+  for (let i = 0; i < mec.orbes; i++) {
+    const ang = orbeAngulo + i / mec.orbes * Math.PI * 2;
+    const ox = p.x + Math.cos(ang) * 1.9, oy = p.y + Math.sin(ang) * 1.9;
+    for (const e of inimigosVivos()) {
+      if (Math.hypot(e.x - ox, e.y - oy) < 0.72) {
+        const dx = e.x - p.x, dy = e.y - p.y, dist = Math.hypot(dx, dy) || 1;
+        danificarInimigo(e.base, 15 * mec.danoMult, dx / dist, dy / dist, 0.5);
+      }
+    }
+  }
+}
+
+/* ---- bonk pesado ---- */
+function executarBonk() {
+  if (mec.bonkCd > 0 || ler(1) !== 0) return;
+  mec.bonkCd = mec.bonkCdMax;
+  mec.bonkAnim = 0.34;
+  hitstop = 0.055;
+  const p = posJogador();
+  const raio = 2.7 * mec.areaMult;
+  let acertou = 0;
+  for (const e of inimigosVivos()) {
+    const dx = e.x - p.x, dy = e.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < raio + 0.4) {
+      danificarInimigo(e.base, 58 * mec.danoMult, dx / (dist || 1), dy / (dist || 1), 2.3);
+      acertou++;
+    }
+  }
+  escrever(23, Math.max(ler(23), acertou ? 85 : 45));   // shake da simulação
+  aneis.push({ x: p.x, y: p.y, r: 0.3, vida: 0, vidaMax: 0.5, cor: '255,176,46' });
+  aneis.push({ x: p.x, y: p.y, r: raio * 0.55, vida: 0, vidaMax: 0.65, cor: '255,217,138' });
+  explosao(p.x, p.y, '#ffb02e', 40, 4.6, 3.6, 0.7);
+  explosao(p.x, p.y, '#8a7a5f', 26, 3.0, 3.0, 0.9);
+  tom(120, 26, 0.5, 'sine', 0.6);
+  ruido(0.4, 650, 0.45);
+  if (acertou) flutuantes.push({ x: p.x, y: p.y, valor: 'BONK', tipo: 1, vida: 0, vidaMax: 1.0 });
+}
+
+/* ---- cartas de melhoria ---- */
+const CARTAS = [
+  { id: 'dano', icone: '🗡️', nome: 'Fúria do Warlord', desc: '+20% de dano nas armas automáticas e no bonk.', aplicar() { mec.danoMult *= 1.20; } },
+  { id: 'projetil', icone: '🏹', nome: 'Chuva de Setas', desc: '+1 projétil por disparo da arma automática.', aplicar() { mec.projeteis++; } },
+  { id: 'velocidade', icone: '🥾', nome: 'Botas de Pedra', desc: '+12% de velocidade de movimento.', aplicar() { mec.velBonus += 0.12; } },
+  { id: 'area', icone: '💥', nome: 'Impacto Sísmico', desc: '+28% de área do bonk.', aplicar() { mec.areaMult *= 1.28; } },
+  { id: 'regen', icone: '❤️', nome: 'Sangue que Volta', desc: 'Regenera +0,9 de vida por segundo.', aplicar() { mec.regen += 0.9; } },
+  { id: 'ima', icone: '🧲', nome: 'Ímã de Essência', desc: '+65% de raio para puxar gemas e moedas.', aplicar() { mec.imaRaio *= 1.65; } },
+  { id: 'orbe', icone: '🔮', nome: 'Orbe Orbital', desc: 'Um orbe gira ao seu redor ferindo quem encostar. (máx. 3)',
+    disponivel() { return mec.orbes < 3; }, aplicar() { mec.orbes++; } },
+  { id: 'bonk', icone: '🔨', nome: 'Martelo Leve', desc: 'Bonk recarrega 28% mais rápido.', aplicar() { mec.bonkCdMax = Math.max(0.8, mec.bonkCdMax * 0.72); } },
+  { id: 'vida', icone: '🛡️', nome: 'Pele de Pedra', desc: '+30 de vida máxima e cura 30 agora.',
+    aplicar() { escrever(9, ler(9) + 30); escrever(8, Math.min(ler(9), ler(8) + 30)); } },
+  { id: 'cadencia', icone: '⚡', nome: 'Reflexo Bélico', desc: 'Arma automática dispara 22% mais rápido.',
+    aplicar() { mec.autoIntervalo = Math.max(0.3, mec.autoIntervalo * 0.78); } }
+];
+function sortearCartas(n) {
+  const pool = CARTAS.filter(c => !c.disponivel || c.disponivel());
+  const escolhidas = [];
+  while (escolhidas.length < n && pool.length) {
+    escolhidas.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  }
+  return escolhidas;
+}
+
+/* ---- loja entre ondas ---- */
+const ITENS_LOJA = [
+  { id: 'cura', icone: '❤️', nome: 'Cura Total', desc: 'Recupera toda a vida.', preco: 18,
+    comprar() { escrever(8, ler(9)); } },
+  { id: 'pocoes', icone: '🧪', nome: 'Poções x2', desc: 'Duas poções para o cinto.', preco: 16,
+    comprar() { escrever(12, ler(12) + 2); } },
+  { id: 'vida', icone: '🛡️', nome: 'Pele de Pedra', desc: '+22 de vida máxima e cura 22.', preco: 38,
+    comprar() { escrever(9, ler(9) + 22); escrever(8, Math.min(ler(9), ler(8) + 22)); } },
+  { id: 'dano', icone: '🗡️', nome: 'Fio de Guerra', desc: '+15% de dano extra.', preco: 52,
+    comprar() { mec.danoMult *= 1.15; } },
+  { id: 'ima', icone: '🧲', nome: 'Ímã Maior', desc: '+50% de raio de coleta.', preco: 32,
+    comprar() { mec.imaRaio *= 1.5; } },
+  { id: 'regen', icone: '🌿', nome: 'Seiva Viva', desc: 'Regenera +0,6 de vida por segundo.', preco: 44,
+    comprar() { mec.regen += 0.6; } },
+  { id: 'velocidade', icone: '🥾', nome: 'Passos Leves', desc: '+10% de velocidade.', preco: 36,
+    comprar() { mec.velBonus += 0.10; } },
+  { id: 'bonk', icone: '🔨', nome: 'Cabo de Carvalho', desc: 'Bonk recarrega 20% mais rápido.', preco: 40,
+    comprar() { mec.bonkCdMax = Math.max(0.8, mec.bonkCdMax * 0.8); } }
+];
+let lojaAtual = [];
+function precoLoja(item) { return Math.round(item.preco * (1 + (ler(2) - 1) * 0.09)); }
+
+/* ---- overlays (cartas / loja) ---- */
+const overlayEscolha = document.getElementById('overlay-escolha');
+const overlayLoja = document.getElementById('overlay-loja');
+let cartasAtuais = [];
+function fecharOverlays() {
+  overlayEscolha.hidden = true;
+  overlayLoja.hidden = true;
+}
+function abrirEscolhaCartas() {
+  cartasAtuais = sortearCartas(3);
+  document.getElementById('escolha-titulo').textContent =
+    mec.filaCartas > 1 ? 'Melhorias acumuladas!' : 'Subiu de nível!';
+  document.getElementById('escolha-sub').textContent =
+    'Nível ' + ler(5) + ' · escolha uma melhoria' + (mec.filaCartas > 1 ? ' (' + mec.filaCartas + ' pendentes)' : '');
+  const caixa = document.getElementById('cartas');
+  caixa.innerHTML = '';
+  cartasAtuais.forEach((carta, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'carta';
+    btn.innerHTML = '<span class="carta-icone">' + carta.icone + '</span>' +
+      '<span class="carta-nome">' + carta.nome + '</span>' +
+      '<span class="carta-desc">' + carta.desc + '</span>' +
+      '<span class="carta-tecla">tecla ' + (i + 1) + '</span>';
+    btn.addEventListener('click', () => escolherCarta(i));
+    caixa.appendChild(btn);
+  });
+  overlayLoja.hidden = true;
+  overlayEscolha.hidden = false;
+  mec.pausado = true;
+}
+function escolherCarta(i) {
+  const carta = cartasAtuais[i];
+  if (!carta || overlayEscolha.hidden) return;
+  carta.aplicar();
+  mec.filaCartas = Math.max(0, mec.filaCartas - 1);
+  const p = posJogador();
+  explosao(p.x, p.y, '#ffd94d', 30, 2.4, 3, 0.8);
+  somPocao();
+  overlayEscolha.hidden = true;
+  processarFila();
+}
+function abrirLoja() {
+  const pool = ITENS_LOJA.slice();
+  lojaAtual = [];
+  while (lojaAtual.length < 3 && pool.length) {
+    lojaAtual.push({ item: pool.splice(Math.floor(Math.random() * pool.length), 1)[0], vendido: false });
+  }
+  desenharLoja();
+  overlayEscolha.hidden = true;
+  overlayLoja.hidden = false;
+  mec.pausado = true;
+}
+function desenharLoja() {
+  document.getElementById('loja-sub').textContent =
+    'Onda ' + ler(2) + ' a caminho · seu ouro: ' + ler(4);
+  const caixa = document.getElementById('loja-itens');
+  caixa.innerHTML = '';
+  lojaAtual.forEach((oferta, i) => {
+    const preco = precoLoja(oferta.item);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'carta' + (oferta.vendido ? ' vendido' : (ler(4) < preco ? ' sem-ouro' : ''));
+    btn.innerHTML = '<span class="carta-icone">' + oferta.item.icone + '</span>' +
+      '<span class="carta-nome">' + oferta.item.nome + '</span>' +
+      '<span class="carta-desc">' + oferta.item.desc + '</span>' +
+      '<span class="carta-preco">' + (oferta.vendido ? 'COMPRADO' : '● ' + preco + ' de ouro') + '</span>' +
+      '<span class="carta-tecla">tecla ' + (i + 1) + '</span>';
+    btn.addEventListener('click', () => comprarItem(i));
+    caixa.appendChild(btn);
+  });
+}
+function comprarItem(i) {
+  const oferta = lojaAtual[i];
+  if (!oferta || oferta.vendido || overlayLoja.hidden) return;
+  const preco = precoLoja(oferta.item);
+  if (ler(4) < preco) { tom(180, 90, 0.18, 'square', 0.14); return; }
+  escrever(4, ler(4) - preco);
+  oferta.item.comprar();
+  oferta.vendido = true;
+  somPickup();
+  desenharLoja();
+}
+function fecharLoja() {
+  if (overlayLoja.hidden) return;
+  overlayLoja.hidden = true;
+  mec.lojaPendente = false;
+  processarFila();
+}
+document.getElementById('btn-loja-continuar').addEventListener('click', fecharLoja);
+function processarFila() {
+  if (ler(1) === 1) { mec.pausado = false; fecharOverlays(); return; }
+  if (mec.filaCartas > 0) { abrirEscolhaCartas(); return; }
+  if (mec.lojaPendente) { mec.lojaPendente = false; abrirLoja(); return; }
+  mec.pausado = false;
+}
+window.addEventListener('keydown', (ev) => {
+  if (!overlayEscolha.hidden) {
+    const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(ev.code);
+    if (i >= 0) escolherCarta(i);
+  } else if (!overlayLoja.hidden) {
+    const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(ev.code);
+    if (i >= 0) comprarItem(i);
+    if (ev.code === 'Enter' || ev.code === 'Escape' || ev.code === 'Space') fecharLoja();
+  }
+});
+
+/* ---- elite periódico ---- */
+function atualizarElite(dt) {
+  if (mec.eliteSlot >= 0) {
+    const b = INI_BASE + mec.eliteSlot * INI_STRIDE;
+    if (ler(b) === 1) mec.elitePos = { x: ler(b + 2) / 100, y: ler(b + 3) / 100 };
+    return;
+  }
+  mec.eliteTimer -= dt;
+  if (mec.eliteTimer > 0) return;
+  mec.eliteTimer = 45;
+  const candidatos = inimigosVivos().filter(e => e.tipo !== 5);
+  if (!candidatos.length) return;
+  const elite = candidatos[Math.floor(Math.random() * candidatos.length)];
+  mec.eliteSlot = elite.slot;
+  mec.elitePos = { x: elite.x, y: elite.y };
+  escrever(elite.base + 4, ler(elite.base + 4) * 3);
+  escrever(elite.base + 5, ler(elite.base + 5) * 3);
+  flutuantes.push({ x: elite.x, y: elite.y, valor: 'ELITE!', tipo: 1, vida: 0, vidaMax: 1.6 });
+  somOnda();
+}
+
+/* ---- atualização geral das mecânicas (1x por frame) ---- */
+function direcaoMovimento(bits) {
+  let dx = 0, dy = 0;
+  if (bits & 1) { dx -= 1; dy -= 1; }
+  if (bits & 2) { dx += 1; dy += 1; }
+  if (bits & 4) { dx -= 1; dy += 1; }
+  if (bits & 8) { dx += 1; dy -= 1; }
+  const len = Math.hypot(dx, dy);
+  return len ? { x: dx / len, y: dy / len, movendo: true } : { x: 0, y: 0, movendo: false };
+}
+let ultimoBits = 0;
+function atualizarMecanicas(dt) {
+  if (!pronto) return;
+  if (!comecou) { mec.prevNivel = ler(5); mec.prevOnda = ler(2); mec.prevEstado = ler(1); return; }
+
+  // renasceu: zera as melhorias da camada extra
+  if (mec.prevEstado === 1 && ler(1) === 0) resetarMecanicas();
+  mec.prevEstado = ler(1);
+  if (ler(1) === 1) { mec.pausado = false; fecharOverlays(); return; }
+
+  detectarMortes();
+
+  // nível ganho pela própria simulação também rende carta
+  if (ler(5) > mec.prevNivel) {
+    mec.filaCartas += ler(5) - mec.prevNivel;
+    mec.prevNivel = ler(5);
+  }
+  // nova onda: loja rápida (e baú a cada 3 ondas)
+  if (ler(2) > mec.prevOnda) {
+    mec.prevOnda = ler(2);
+    mec.lojaPendente = true;
+    if (ler(2) % 3 === 0) {
+      const p = posJogador();
+      baus.push({ x: clamp(p.x + 4, -ARENA + 2, ARENA - 2), y: clamp(p.y - 3, -ARENA + 2, ARENA - 2), tempo: 0 });
+    }
+  }
+  if (!mec.pausado && (mec.filaCartas > 0 || mec.lojaPendente)) processarFila();
+  if (mec.pausado) return;
+
+  // regeneração
+  if (mec.regen > 0 && ler(8) < ler(9)) {
+    mec.regenAcum += mec.regen * dt;
+    if (mec.regenAcum >= 1) {
+      const cura = Math.floor(mec.regenAcum);
+      mec.regenAcum -= cura;
+      escrever(8, Math.min(ler(9), ler(8) + cura));
+    }
+  }
+
+  // arma automática
+  mec.autoCd -= dt;
+  if (mec.autoCd <= 0) {
+    mec.autoCd = dispararArmaAutomatica() ? mec.autoIntervalo : 0.18;
+  }
+  atualizarTirosAuto(dt);
+  atualizarOrbes(dt);
+  coletarItens(dt);
+  atualizarElite(dt);
+
+  // bonk: tecla E/F ou botão mobile
+  mec.bonkCd = Math.max(0, mec.bonkCd - dt);
+  mec.bonkAnim = Math.max(0, mec.bonkAnim - dt);
+  const bonkTecla = teclas.has('KeyE') || teclas.has('KeyF');
+  if ((bonkTecla && !mec.bonkAnterior) || toque.bonkPendente) executarBonk();
+  mec.bonkAnterior = bonkTecla;
+  toque.bonkPendente = false;
+
+  // sprint: correr sem parar acelera; dash encadeado cobre a recarga
+  const dir = direcaoMovimento(ultimoBits);
+  mec.sprintTempo = dir.movendo ? mec.sprintTempo + dt : 0;
+  mec.dashCadeiaCd = Math.max(0, mec.dashCadeiaCd - dt);
+  const dashAgora = (ultimoBits & 32) !== 0;
+  if (dashAgora && !mec.dashAnterior && ler(18) > 12 && mec.dashCadeiaCd <= 0) {
+    mec.dashCadeiaCd = 3.6;
+    const p = posJogador();
+    const fx = dir.movendo ? dir.x : ler(15) / 1000;
+    const fy = dir.movendo ? dir.y : ler(16) / 1000;
+    escrever(13, clamp(p.x + fx * 2.3, -ARENA + 0.6, ARENA - 0.6) * 100);
+    escrever(14, clamp(p.y + fy * 2.3, -ARENA + 0.6, ARENA - 0.6) * 100);
+    explosao(p.x, p.y, '#9fd8ff', 14, 1.8, 2.6, 0.45);
+    somDash();
+  }
+  mec.dashAnterior = dashAgora;
+}
+
+/* velocidade extra aplicada a cada tick da simulação */
+function aplicarVelocidadeExtra(bits) {
+  const sprint = mec.sprintTempo > 1.15 ? 0.34 : 0;
+  const bonus = mec.velBonus + sprint;
+  if (bonus <= 0 || ler(1) !== 0) return;
+  const dir = direcaoMovimento(bits);
+  if (!dir.movendo) return;
+  const p = posJogador();
+  const passo = 6.2 * bonus / 60;
+  escrever(13, clamp(p.x + dir.x * passo, -ARENA + 0.6, ARENA - 0.6) * 100);
+  escrever(14, clamp(p.y + dir.y * passo, -ARENA + 0.6, ARENA - 0.6) * 100);
+  if (sprint > 0 && Math.random() < 0.35) {
+    soltarParticula({ x: p.x, y: p.y, z: 6, vx: -dir.x * 1.4, vy: -dir.y * 1.4, vz: 14,
+      vida: 0.4, vidaMax: 0.4, tamanho: 2.2, cor: '#9fd8ff', grav: 60 });
+  }
+}
+
+/* ---- desenho das mecânicas ---- */
+function desenharItensChao(tempo) {
+  for (const g of gemas) {
+    const p = paraTela(g.x, g.y, 10 + Math.sin(tempo * 4 + g.tempo) * 3);
+    const s = escala / 44;
+    desenharBrilho(brilhoAzul, p.x, p.y, 20 * s, 0.55);
+    poligono([[p.x, p.y - 9 * s], [p.x + 6 * s, p.y], [p.x, p.y + 9 * s], [p.x - 6 * s, p.y]], '#4da3ff');
+    poligono([[p.x, p.y - 9 * s], [p.x + 6 * s, p.y], [p.x, p.y]], '#bfe0ff');
+  }
+  for (const m of moedas) {
+    const p = paraTela(m.x, m.y, 8 + Math.sin(tempo * 5 + m.tempo) * 2.5);
+    const s = escala / 44, achata = Math.abs(Math.sin(tempo * 4 + m.tempo)) * 0.75 + 0.25;
+    elipse(p.x, p.y, 7 * s * achata, 7 * s, '#c9932a');
+    elipse(p.x, p.y, 5 * s * achata, 5 * s, '#ffd94d');
+  }
+  for (const bau of baus) {
+    const p = paraTela(bau.x, bau.y, 0);
+    const s = escala / 44;
+    const pulso = 1 + 0.06 * Math.sin(tempo * 5);
+    desenharBrilho(brilhoOuro, p.x, p.y - 18 * s, 52 * s * pulso, 0.65);
+    sombra(bau.x, bau.y, 0.55);
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.scale(s * pulso, s * pulso);
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(-22, -26, 44, 26);
+    ctx.fillStyle = '#7a4e28';
+    ctx.beginPath(); ctx.arc(0, -26, 22, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#c9a44a'; ctx.lineWidth = 3;
+    ctx.strokeRect(-22, -26, 44, 26);
+    ctx.beginPath(); ctx.arc(0, -26, 22, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#ffd94d'; ctx.fillRect(-4, -32, 8, 14);
+    elipse(0, -24, 3.4, 3.4, '#7a4e00');
+    ctx.restore();
+    texto('BAÚ', p.x, p.y - 58 * s, 14, '#ffd94d');
+  }
+}
+function desenharMecanicas(tempo) {
+  // projéteis da arma automática
+  for (const t of tirosAuto) {
+    const p = paraTela(t.x, t.y, 34 * (escala / 44));
+    desenharBrilho(brilhoOuro, p.x, p.y, 22, 0.8);
+    elipse(p.x, p.y, 4.6, 4.6, '#ffe98a');
+    elipse(p.x, p.y, 2.2, 2.2, '#fffdf2');
+  }
+  // orbes orbitais
+  if (mec.orbes && ler(1) === 0) {
+    const pj = posJogador();
+    for (let i = 0; i < mec.orbes; i++) {
+      const ang = orbeAngulo + i / mec.orbes * Math.PI * 2;
+      const p = paraTela(pj.x + Math.cos(ang) * 1.9, pj.y + Math.sin(ang) * 1.9, 30 * (escala / 44));
+      desenharBrilho(brilhoRoxo, p.x, p.y, 30, 0.85);
+      elipse(p.x, p.y, 8, 8, '#c07dff');
+      elipse(p.x - 2.4, p.y - 2.6, 2.8, 2.8, '#f2e2ff');
+    }
+  }
+  // aura do elite
+  if (mec.eliteSlot >= 0 && mec.elitePos) {
+    const p = paraTela(mec.elitePos.x, mec.elitePos.y, 0);
+    const r = escala * (0.72 + 0.07 * Math.sin(tempo * 6));
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,176,46,0.9)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, r, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    texto('♛ ELITE', p.x, p.y - escala * 1.55, 14, '#ffb02e');
+  }
+  // martelo do bonk descendo sobre o jogador
+  if (mec.bonkAnim > 0) {
+    const pj = posJogador();
+    const p = paraTela(pj.x, pj.y, 0);
+    const s = escala / 44;
+    const progresso = 1 - mec.bonkAnim / 0.34;
+    const ang = -2.2 + progresso * 2.5;
+    ctx.save();
+    ctx.translate(p.x, p.y - 46 * s);
+    ctx.rotate(ang);
+    ctx.scale(s, s);
+    linha(0, 0, 0, -52, 7, '#7a4e28');
+    ctx.fillStyle = '#4a4058';
+    ctx.strokeStyle = '#c9a44a'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(-26, -82, 52, 34, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,217,138,0.35)';
+    ctx.fillRect(-26, -82, 52, 9);
+    ctx.restore();
+  }
+}
+
+window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP, resetarMecanicas, ler, escrever, posJogador };
+
+
 /* ---------------- Render principal ---------------- */
 function renderizar(alpha, tempo) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1727,6 +3004,7 @@ function renderizar(alpha, tempo) {
 
   desenharChao(tempo);
   desenharTochasParede(tempo);
+  if (comecou) desenharItensChao(tempo);
 
   // entidades ordenadas por x+y (profundidade isométrica)
   const desenhaveis = [];
@@ -1789,6 +3067,7 @@ function renderizar(alpha, tempo) {
 
   desenharParapeito(tempo);
   desenharCosmeticos();
+  if (comecou) desenharMecanicas(tempo);
 
   // flash da simulação + vinheta + perigo de vida baixa
   const flash = clamp(ler(24) / 100, 0, 1);
@@ -1808,8 +3087,18 @@ function renderizar(alpha, tempo) {
     ctx.fillRect(0, 0, W, H);
   }
 
-  desenharHUD(tempo);
-  desenharMeta(tempo);
+  // anel no inimigo da mira automática (celular)
+  if (modoToque && comecou && ler(1) === 0 && alvoAutomatico) {
+    const p = paraTela(alvoAutomatico.x, alvoAutomatico.y, 0);
+    const r = escala * (0.52 + 0.05 * Math.sin(tempo * 7));
+    ctx.save();
+    ctx.strokeStyle = toque.ataque ? 'rgba(255,90,60,0.95)' : 'rgba(255,217,138,0.75)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, r, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  if (comecou) desenharHUD(tempo);
   if (ler(1) === 1) desenharMorte(tempo);
   if (!comecou) desenharTitulo(tempo);
 
@@ -1831,268 +3120,6 @@ function renderizar(alpha, tempo) {
   }
 }
 
-
-/* =====================================================================
-   WARLORD: BLOOD AND STONE, camada de mecânicas inspirada em jogos de
-   sobrevivência em arena e bonk pesado, sem copiar arte ou assets.
-   Armas automáticas, gemas de XP, cartas de melhoria, baús de elite,
-   bonk em área com empurrão, dash encadeado e loja rápida entre ondas.
-   Roda na apresentação e ajusta o estado da simulação em Blood.
-   ===================================================================== */
-const meta = {
-  nivel: 1, xp: 0, xpProx: 8, gemas: [], baus: [], flechas: [], aneis: [],
-  laminas: 1, danoLamina: 14, flechaNivel: 0, flechaTimer: 0,
-  bonkNivel: 1, bonkTimer: 4, ima: 2.2, armadura: 0, dashChain: 0,
-  pausado: false, cartas: null, loja: null, ondaVista: 1, killsVistos: 0,
-  inimigosVistos: new Map(), aviso: '', avisoAte: 0, anguloLaminas: 0,
-  danoCd: new Map()
-};
-function metaAviso(t) { meta.aviso = t; meta.avisoAte = performance.now() + 2600; }
-function jogadorXY() { return { x: ler(13) / 100, y: ler(14) / 100 }; }
-function inimigosAtivos() {
-  const lista = [];
-  for (let i = 0; i < INI_MAX; i++) {
-    const b = INI_BASE + i * INI_STRIDE;
-    if (ler(b) !== 1) continue;
-    lista.push({ i, b, tipo: ler(b + 1), x: ler(b + 2) / 100, y: ler(b + 3) / 100, hp: ler(b + 4) });
-  }
-  return lista;
-}
-function metaDano(inimigo, dano, empurrao) {
-  const p = jogadorXY();
-  E[inimigo.b + 4] = BigInt(Math.max(0, Math.round(inimigo.hp - dano)));
-  E[inimigo.b + 8] = 6n;
-  if (empurrao) {
-    let dx = inimigo.x - p.x, dy = inimigo.y - p.y;
-    const l = Math.hypot(dx, dy) || 1;
-    E[inimigo.b + 2] = BigInt(Math.round(clamp(inimigo.x + dx / l * empurrao, -29, 29) * 100));
-    E[inimigo.b + 3] = BigInt(Math.round(clamp(inimigo.y + dy / l * empurrao, -29, 29) * 100));
-  }
-}
-const CARTAS = [
-  { nome: 'Lâmina Orbital', desc: '+1 lâmina girando ao seu redor', aplicar() { meta.laminas++; } },
-  { nome: 'Fio de Pedra', desc: 'Lâminas e bonk causam +40% de dano', aplicar() { meta.danoLamina *= 1.4; } },
-  { nome: 'Arco Automático', desc: 'Flechas miram o inimigo mais perto', aplicar() { meta.flechaNivel++; } },
-  { nome: 'Bonk Maior', desc: 'Bonk em área maior, mais forte e frequente', aplicar() { meta.bonkNivel++; } },
-  { nome: 'Ímã de Gemas', desc: 'Gemas de XP voam de mais longe', aplicar() { meta.ima += 1.6; } },
-  { nome: 'Coração de Pedra', desc: '+25 de vida máxima e cura 40', aplicar() { E[9] += 25n; E[8] = BigInt(Math.min(ler(9), ler(8) + 40)); } },
-  { nome: 'Botas do Vento', desc: 'Dash encadeado fica mais fácil', aplicar() { meta.dashChain++; } },
-  { nome: 'Poção Extra', desc: '+2 poções e cura 25', aplicar() { E[12] += 2n; E[8] = BigInt(Math.min(ler(9), ler(8) + 25)); } }
-];
-function abrirCartas() {
-  const pool = [...CARTAS];
-  meta.cartas = [];
-  for (let i = 0; i < 3; i++) meta.cartas.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  meta.pausado = true;
-}
-function escolherCarta(i) {
-  if (!meta.cartas || !meta.cartas[i]) return;
-  meta.cartas[i].aplicar();
-  metaAviso(meta.cartas[i].nome + ' adquirido');
-  meta.cartas = null; meta.pausado = false;
-}
-const LOJA = [
-  { nome: 'Curar 50', preco: 30, aplicar() { E[8] = BigInt(Math.min(ler(9), ler(8) + 50)); } },
-  { nome: 'Poção', preco: 25, aplicar() { E[12] += 1n; } },
-  { nome: 'Dano +25%', preco: 60, aplicar() { meta.danoLamina *= 1.25; } }
-];
-function comprar(i) {
-  if (!meta.loja || !LOJA[i]) return;
-  if (ler(4) < LOJA[i].preco) { metaAviso('Ouro insuficiente'); return; }
-  E[4] -= BigInt(LOJA[i].preco); LOJA[i].aplicar();
-  metaAviso(LOJA[i].nome + ' comprado');
-}
-function fecharLoja() { meta.loja = null; meta.pausado = false; }
-
-function metaTick(dt) {
-  if (!pronto || !comecou || ler(1) === 1) return;
-  const p = jogadorXY();
-  const inimigos = inimigosAtivos();
-  // Mortes viram gemas de XP, elites e chefes podem deixar baú
-  const vivos = new Set(inimigos.map(e => e.i));
-  for (const [i, antes] of meta.inimigosVistos) {
-    if (!vivos.has(i)) {
-      meta.gemas.push({ x: antes.x, y: antes.y, valor: antes.tipo >= 4 ? 5 : 1 });
-      if ((antes.tipo === 4 && Math.random() < 0.45) || antes.tipo === 5) {
-        meta.baus.push({ x: antes.x, y: antes.y });
-        metaAviso('Um baú de elite caiu na arena');
-      }
-    }
-  }
-  meta.inimigosVistos = new Map(inimigos.map(e => [e.i, e]));
-  // Gemas com ímã e coleta
-  for (const g of meta.gemas) {
-    const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy);
-    if (d < meta.ima && d > 0.01) { g.x += dx / d * dt * 9; g.y += dy / d * dt * 9; }
-    if (d < 0.55) {
-      g.coletada = true; meta.xp += g.valor;
-      if (meta.xp >= meta.xpProx) {
-        meta.xp -= meta.xpProx; meta.nivel++; meta.xpProx = Math.round(meta.xpProx * 1.45 + 4);
-        abrirCartas();
-      }
-    }
-  }
-  meta.gemas = meta.gemas.filter(g => !g.coletada);
-  // Baús: passar por cima abre
-  for (const bau of meta.baus) {
-    if (Math.hypot(p.x - bau.x, p.y - bau.y) < 0.9) {
-      bau.aberto = true;
-      const ouro = 40 + Math.floor(Math.random() * 50);
-      E[4] += BigInt(ouro); E[12] += 1n;
-      E[8] = BigInt(Math.min(ler(9), ler(8) + 30));
-      metaAviso('Baú aberto: +' + ouro + ' ouro, +1 poção, cura 30');
-    }
-  }
-  meta.baus = meta.baus.filter(b => !b.aberto);
-  // Lâminas orbitais automáticas
-  meta.anguloLaminas += dt * 3.4;
-  const agora = performance.now();
-  for (let k = 0; k < meta.laminas; k++) {
-    const a = meta.anguloLaminas + k * Math.PI * 2 / meta.laminas;
-    const lx = p.x + Math.cos(a) * 2.1, ly = p.y + Math.sin(a) * 2.1;
-    for (const e of inimigos) {
-      if (Math.hypot(e.x - lx, e.y - ly) < 0.85 && (meta.danoCd.get(e.i) || 0) < agora) {
-        meta.danoCd.set(e.i, agora + 420);
-        metaDano(e, meta.danoLamina, 0.35);
-      }
-    }
-  }
-  // Arco automático
-  if (meta.flechaNivel > 0) {
-    meta.flechaTimer -= dt;
-    if (meta.flechaTimer <= 0 && inimigos.length) {
-      meta.flechaTimer = Math.max(0.35, 1.1 - meta.flechaNivel * 0.15);
-      const alvo = inimigos.reduce((m, e) => Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(m.x - p.x, m.y - p.y) ? e : m);
-      meta.flechas.push({ x: p.x, y: p.y, alvo: alvo.i, vida: 1.2 });
-    }
-  }
-  for (const f of meta.flechas) {
-    const alvo = inimigos.find(e => e.i === f.alvo);
-    f.vida -= dt;
-    if (!alvo) { f.vida = 0; continue; }
-    const dx = alvo.x - f.x, dy = alvo.y - f.y, d = Math.hypot(dx, dy);
-    if (d < 0.5) { metaDano(alvo, 10 + meta.flechaNivel * 7, 0.2); f.vida = 0; }
-    else { f.x += dx / d * dt * 16; f.y += dy / d * dt * 16; }
-  }
-  meta.flechas = meta.flechas.filter(f => f.vida > 0);
-  // Bonk pesado em área com empurrão
-  meta.bonkTimer -= dt;
-  if (meta.bonkTimer <= 0) {
-    meta.bonkTimer = Math.max(2.2, 5 - meta.bonkNivel * 0.5);
-    const raio = 2.6 + meta.bonkNivel * 0.45;
-    let acertou = 0;
-    for (const e of inimigos) {
-      if (Math.hypot(e.x - p.x, e.y - p.y) < raio) { metaDano(e, 22 + meta.bonkNivel * 12, 1.5); acertou++; }
-    }
-    meta.aneis.push({ x: p.x, y: p.y, raio, vida: 0.45, texto: acertou ? 'BONK!' : '' });
-  }
-  for (const a of meta.aneis) a.vida -= dt;
-  meta.aneis = meta.aneis.filter(a => a.vida > 0);
-  // Dash encadeado: atravessar inimigos no dash devolve o dash
-  if (ler(18) > 0) {
-    for (const e of inimigos) {
-      if (Math.hypot(e.x - p.x, e.y - p.y) < 1.0 && (meta.danoCd.get('d' + e.i) || 0) < agora) {
-        meta.danoCd.set('d' + e.i, agora + 600);
-        metaDano(e, 12 + meta.dashChain * 6, 0.8);
-        if (meta.dashChain > 0 || Math.random() < 0.6) { E[18] = 0n; metaAviso('Dash encadeado'); }
-      }
-    }
-  }
-  // Loja rápida entre ondas
-  const onda = ler(2);
-  if (onda > meta.ondaVista) {
-    meta.ondaVista = onda;
-    if (onda > 1 && !meta.cartas) { meta.loja = true; meta.pausado = true; }
-  }
-}
-function desenharMeta(tempo) {
-  if (!pronto) return;
-  const p = jogadorXY();
-  for (const g of meta.gemas) {
-    const s = paraTela(g.x, g.y, 8 + Math.sin(tempo * 5 + g.x) * 2);
-    poligono([[s.x, s.y - 7], [s.x + 5, s.y], [s.x, s.y + 7], [s.x - 5, s.y]], g.valor > 1 ? '#ffd94d' : '#4dd8ff');
-  }
-  for (const bau of meta.baus) {
-    const s = paraTela(bau.x, bau.y, 0);
-    ctx.fillStyle = '#6b4423'; ctx.fillRect(s.x - 16, s.y - 18, 32, 18);
-    ctx.fillStyle = '#c9a44a'; ctx.fillRect(s.x - 16, s.y - 22, 32, 6); ctx.fillRect(s.x - 3, s.y - 16, 6, 9);
-    texto('BAÚ', s.x, s.y - 30, 12, '#ffd94d');
-  }
-  for (let k = 0; k < meta.laminas; k++) {
-    const a = meta.anguloLaminas + k * Math.PI * 2 / meta.laminas;
-    const s = paraTela(p.x + Math.cos(a) * 2.1, p.y + Math.sin(a) * 2.1, 26);
-    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a * 2);
-    poligono([[0, -13], [4, 0], [0, 13], [-4, 0]], '#cfdcf2');
-    ctx.restore();
-  }
-  for (const f of meta.flechas) {
-    const s = paraTela(f.x, f.y, 30);
-    elipse(s.x, s.y, 4, 2.4, '#ffe9b0');
-  }
-  for (const a of meta.aneis) {
-    const s = paraTela(a.x, a.y, 0);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,217,77,' + clamp(a.vida * 2, 0, 1) + ')';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, a.raio * escala * 0.5, a.raio * escala * 0.25, 0, 0, Math.PI * 2);
-    ctx.stroke(); ctx.restore();
-    if (a.texto) texto(a.texto, s.x, s.y - 92, 30, '#ffd94d');
-  }
-  // Barra de XP das gemas e nível da build
-  if (comecou) {
-    const bw = Math.min(520, W - 32);
-    ctx.fillStyle = 'rgba(10,6,14,.72)'; ctx.fillRect(W / 2 - bw / 2, 12, bw, 14);
-    ctx.fillStyle = '#4dd8ff'; ctx.fillRect(W / 2 - bw / 2 + 2, 14, (bw - 4) * clamp(meta.xp / meta.xpProx, 0, 1), 10);
-    texto('Build nível ' + meta.nivel + ' · gemas ' + meta.xp + '/' + meta.xpProx, W / 2, 42, 13, '#bfefff');
-  }
-  if (performance.now() < meta.avisoAte) texto(meta.aviso, W / 2, 72, Math.min(19, W / 22), '#ffd94d');
-  if (meta.cartas) desenharEscolha('SUBIU DE NÍVEL, escolha uma melhoria', meta.cartas.map(c => [c.nome, c.desc]));
-  if (meta.loja) desenharEscolha('LOJA RÁPIDA, onda ' + ler(2) + ' · ouro ' + ler(4),
-    LOJA.map(i => [i.nome, i.preco + ' de ouro']), 'Clique ou toque fora para continuar');
-}
-function desenharEscolha(titulo, opcoes, rodape) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(5,3,9,.82)'; ctx.fillRect(0, 0, W, H);
-  texto(titulo, W / 2, H * 0.24, Math.min(27, W / 17), '#ffd94d');
-  const cw = Math.min(230, (W - 48) / 3), ch = 170, y = H * 0.34;
-  opcoes.forEach((op, i) => {
-    const x = W / 2 + (i - 1) * (cw + 14) - cw / 2;
-    painel(x, y, cw, ch);
-    texto(String(i + 1), x + cw / 2, y + 34, 15, '#8a7a5f');
-    texto(op[0], x + cw / 2, y + 72, Math.min(19, cw / 9), '#fff3da');
-    const palavras = op[1].split(' ');
-    let linhaTxt = '', ly = y + 104;
-    for (const palavra of palavras) {
-      if ((linhaTxt + ' ' + palavra).length > 24) { texto(linhaTxt, x + cw / 2, ly, 13.5, '#d8c9a3', 'center', 'normal'); ly += 19; linhaTxt = palavra; }
-      else linhaTxt = linhaTxt ? linhaTxt + ' ' + palavra : palavra;
-    }
-    if (linhaTxt) texto(linhaTxt, x + cw / 2, ly, 13.5, '#d8c9a3', 'center', 'normal');
-  });
-  texto(rodape || 'Clique, toque ou aperte 1, 2 ou 3', W / 2, y + ch + 42, Math.min(16, W / 24), '#d8c9a3');
-  ctx.restore();
-}
-function metaClique(x, y) {
-  if (!meta.cartas && !meta.loja) return false;
-  const cw = Math.min(230, (W - 48) / 3), ch = 170, cy = H * 0.34;
-  for (let i = 0; i < 3; i++) {
-    const cx = W / 2 + (i - 1) * (cw + 14) - cw / 2;
-    if (x >= cx && x <= cx + cw && y >= cy && y <= cy + ch) {
-      if (meta.cartas) escolherCarta(i); else comprar(i);
-      return true;
-    }
-  }
-  if (meta.loja) fecharLoja();
-  return true;
-}
-canvas.addEventListener('pointerdown', (ev) => { if (metaClique(ev.clientX, ev.clientY)) ev.preventDefault(); });
-window.addEventListener('keydown', (ev) => {
-  const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(ev.code);
-  if (n >= 0 && meta.cartas) escolherCarta(n);
-  else if (n >= 0 && meta.loja) comprar(n);
-  else if (meta.loja && (ev.code === 'Enter' || ev.code === 'Space')) fecharLoja();
-});
-
 /* ---------------- Loop: tick fixo 60x/s com acumulador ---------------- */
 const DT = 1 / 60;
 let acumulador = 0;
@@ -2105,21 +3132,24 @@ function loop(agora) {
   if (dtReal > 0.25) dtReal = 0.25;
   const tempo = agora / 1000;
 
-  if (pronto && !meta.pausado) {
-    acumulador += dtReal;
+  if (pronto) {
+    if (mec.pausado || !comecou) acumulador = 0;      // título, cartas e loja pausam a simulação
+    else if (hitstop > 0) { hitstop -= dtReal; acumulador = 0; }
+    else acumulador += dtReal;
     let ticks = 0;
     while (acumulador >= DT && ticks < 3) {          // no máximo 3 ticks/frame
       tirarFoto();                                    // foto p/ interpolação visual
       const input = montarInput();
+      ultimoBits = input;
       const m = mira();
       wasm.tick(estadoPtr, N_ESTADO, BigInt(input), BigInt(m.x), BigInt(m.y));
       atualizarVista();                               // memória pode ter crescido
+      aplicarVelocidadeExtra(input);
       acumulador -= DT;
       ticks++;
     }
     if (ticks === 3 && acumulador >= DT) acumulador = 0;  // descarta o atraso excedente
     if (ticks > 0) {
-      metaTick(dtReal);
       consumirEventos();
       reagirTransicoes();
     }
@@ -2137,6 +3167,14 @@ function loop(agora) {
     cam.y += (alvoY - cam.y) * suavidade;
   }
 
+  // mostra/esconde controles e botões conforme o estado
+  const morto = pronto && ler(1) === 1;
+  document.body.classList.toggle('jogando', comecou && !morto);
+  document.body.classList.toggle('morto', comecou && morto);
+  atualizarBotoesMobile();
+
+  if (pronto && !mec.pausado) atualizarMecanicas(Math.min(dtReal, 0.05));
+  else if (pronto) atualizarMecanicas(0);
   atualizarCosmeticos(Math.min(dtReal, 0.05), tempo);
   const alpha = pronto ? clamp(acumulador / DT, 0, 1) : 0;
   renderizar(alpha, tempo);
