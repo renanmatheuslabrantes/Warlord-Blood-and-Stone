@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07050a">
-<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: armas automáticas, cartas de melhoria, bonk pesado e loja entre ondas. Simulação em WebAssembly compilada da linguagem Blood; teclado e mouse no PC, joystick e botões no celular.">
+<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: skins colecionáveis de baús e loja, bonk automático com 30% de chance por ataque, bomba atômica rara de 2%, armas automáticas, cartas de melhoria e loja entre ondas. Teclado e mouse no PC, joystick e botões no celular.">
 <title>Warlord: Blood and Stone</title>
 <style>
   html, body {
@@ -134,10 +134,31 @@
     right: calc(env(safe-area-inset-right, 0px) + 124px);
     bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 122px);
   }
-  #btn-bonk {
-    width: 70px; height: 70px; border-color: rgba(255,176,46,.9);
-    right: calc(env(safe-area-inset-right, 0px) + 38px);
-    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 228px);
+  #btn-pocao.bloqueada {
+    border-color: rgba(255,70,70,.95); filter: grayscale(.45) brightness(.82);
+    box-shadow: 0 0 18px rgba(255,60,40,.55);
+  }
+  /* botão de skins: título, HUD e pause (V no teclado) */
+  #btn-skins {
+    display: flex; position: fixed; z-index: 6;
+    top: calc(env(safe-area-inset-top, 0px) + 82px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    min-width: 76px; height: 48px; padding: 0 14px; border-radius: 24px;
+    align-items: center; justify-content: center; gap: 6px;
+    background: rgba(16,10,22,.78); border: 1.5px solid rgba(201,164,74,.7);
+    color: #ffe9b0; font: bold 13px Georgia, serif; letter-spacing: 1.6px;
+    cursor: pointer; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 4px 16px rgba(0,0,0,.55);
+  }
+  #btn-skins:hover { filter: brightness(1.35); }
+  #btn-skins:active { transform: scale(.95); }
+  #btn-skins:focus-visible { outline: 3px solid #ffd94d; outline-offset: 3px; }
+  body.toque #btn-skins {
+    top: calc(env(safe-area-inset-top, 0px) + 192px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    width: 54px; min-width: 54px; height: 54px; padding: 0; border-radius: 50%;
+    flex-direction: column; gap: 0; font-size: 9.5px; letter-spacing: .8px;
   }
   #pocao-qtd {
     position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px;
@@ -200,7 +221,49 @@
   .carta.vendido { opacity: .38; pointer-events: none; }
   .carta.sem-ouro { opacity: .55; }
   .carta.sem-ouro .carta-preco { color: #e0475a; }
-  #btn-loja-continuar {
+  #overlay-skins { z-index: 9; }
+  #overlay-skins .overlay-caixa {
+    width: min(880px, 100%); max-height: calc(100dvh - 28px); overflow-y: auto;
+    padding: 6px 4px 2px; box-sizing: border-box; scrollbar-width: thin;
+  }
+  #grade-skins {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+    gap: 11px; justify-content: center;
+  }
+  .skin-card {
+    min-height: 218px; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 6px; padding: 13px 9px 12px; border-radius: 12px;
+    color: #e8dcc3; background: linear-gradient(180deg, rgba(44,30,58,.96), rgba(18,11,26,.98));
+    border: 2px solid rgba(201,164,74,.5);
+    box-shadow: 0 10px 28px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,214,170,.22);
+    font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  }
+  .skin-card:hover, .skin-card:active { transform: translateY(-4px); border-color: #ffd94d; }
+  .skin-card.equipada {
+    border-color: #ffd94d;
+    box-shadow: 0 12px 32px rgba(0,0,0,.62), 0 0 26px rgba(255,190,60,.42);
+  }
+  .skin-card.bloqueada { cursor: default; opacity: .78; }
+  .skin-card.bloqueada:hover { transform: none; border-color: rgba(201,164,74,.5); }
+  .skin-card canvas { width: 96px; height: 112px; display: block; }
+  .skin-card.bloqueada canvas { filter: grayscale(.55) brightness(.78); }
+  .skin-nome { font-size: 16px; font-weight: bold; color: #ffe9b0; line-height: 1.15; }
+  .skin-raridade {
+    font-size: 11.5px; font-weight: bold; letter-spacing: 1.4px; text-transform: uppercase;
+    border: 1px solid currentColor; border-radius: 999px; padding: 2px 9px;
+  }
+  .skin-status { margin-top: auto; font-size: 12.5px; line-height: 1.35; color: #cbb98f; }
+  .skin-card.equipada .skin-status { color: #ffd94d; font-weight: bold; letter-spacing: 1px; }
+  @media (max-width: 560px) {
+    #grade-skins { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .skin-card { min-height: 188px; padding: 9px 5px 9px; gap: 4px; }
+    .skin-card canvas { width: 74px; height: 86px; }
+    .skin-nome { font-size: 13.5px; }
+    .skin-raridade { font-size: 9.5px; padding: 1px 6px; }
+    .skin-status { font-size: 11px; }
+  }
+  #btn-loja-continuar, #btn-skins-fechar {
     margin-top: 20px; padding: 15px 34px; border-radius: 11px; cursor: pointer;
     background: linear-gradient(180deg, #7a1626, #4d0a16); border: 2px solid #c9a44a;
     color: #fff3da; font: bold 17px Georgia, serif; letter-spacing: 2px;
@@ -302,10 +365,13 @@
 <body>
 <h1 class="so-leitor-tela">Warlord: Blood and Stone</h1>
 <p class="so-leitor-tela">Arena isométrica de sobrevivência no navegador. Sobreviva às ondas,
-colete gemas de XP e ouro, escolha cartas de melhoria ao subir de nível, use o bonk em área
-e compre melhorias na loja entre ondas. No PC: WASD move, mouse mira e ataca, E bonk,
-Shift dash, Espaço nova, Q poção, P ou Esc pause. No celular: joystick virtual, mira automática,
-botões grandes de atacar, bonk, nova, dash e poção, e botão de pause no topo.</p>
+colete gemas de XP e ouro, pegue skins em baús de elite, do chefe e na loja, e escolha cartas
+de melhoria ao subir de nível. O bonk não é mais uma skill: cada ataque tem 30% de chance de
+virar bonk pesado em área, e cartas e loja aumentam essa chance. Cada ataque também tem 2% de
+chance de detonar uma bomba atômica que mata todos os monstros da tela, tira 75% da sua vida
+atual e bloqueia a cura com poções por 1 minuto. No PC: WASD move, mouse mira e ataca, Shift
+dash, Espaço nova, Q poção, V skins, P ou Esc pause. No celular: joystick virtual, mira
+automática, botões grandes de atacar, nova, dash e poção, botão SKINS e pause no topo.</p>
 <canvas id="jogo"></canvas>
 <div id="controles-mobile">
   <div id="zona-joystick">
@@ -314,9 +380,9 @@ botões grandes de atacar, bonk, nova, dash e poção, e botão de pause no topo
   <button class="btn-acao" id="btn-pocao" type="button" aria-label="Beber poção"><svg class="icone" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff9aa6" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h4M11 3v5.2L6.2 17a2.4 2.4 0 0 0 2.1 3.6h7.4A2.4 2.4 0 0 0 17.8 17L13 8.2V3"/><path d="M8 14.5h8" stroke="#e0475a"/></svg><span class="rotulo">POÇÃO</span><span id="pocao-qtd">0</span></button>
   <button class="btn-acao" id="btn-nova" type="button" aria-label="Nova de fogo"><svg class="icone" width="28" height="28" viewBox="0 0 24 24" fill="#ff8c42" stroke="#ffb02e" stroke-width="1.2"><path d="M12 2.5c1 4.2-4.6 6-4.6 10.4a4.9 4.9 0 0 0 9.8 0c0-2-1-3.6-2.2-5-.3 1.2-1 2-1.9 2.4.5-2.8-.3-5.7-1.1-7.8z"/></svg><span class="rotulo">NOVA</span><span class="recarga"></span></button>
   <button class="btn-acao" id="btn-dash" type="button" aria-label="Dash"><svg class="icone" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9fd8ff" stroke-width="2" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M2 12.5h14a3 3 0 1 1-3 3M4 17h7"/></svg><span class="rotulo">DASH</span><span class="recarga"></span></button>
-  <button class="btn-acao" id="btn-bonk" type="button" aria-label="Bonk: martelada em área"><svg class="icone" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffb02e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 11L4.5 19.5a2.1 2.1 0 0 1-3-3L10 8M14.5 3.5l6 6-3.5 3.5-6-6z"/></svg><span class="rotulo">BONK</span><span class="recarga"></span></button>
   <button class="btn-acao" id="btn-ataque" type="button" aria-label="Atacar (segurar)"><svg class="icone" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ffd94d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L16.5 7.5M14 4l6 6-2.5.5L14 7zM13 11l-2 2M5.5 15.5l3 3M3 21l1.5-1.5"/></svg><span class="rotulo">ATACAR</span><span class="recarga"></span></button>
 </div>
+<button id="btn-skins" type="button" aria-label="Abrir skins do herói" title="Skins do herói (V)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ffd94d" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L3.5 8l3 3L8 9.5V20h8V9.5L17.5 11l3-3L16 4a4 4 0 0 1-8 0z"/></svg><span>SKINS</span></button>
 <button id="btn-som" type="button" aria-label="Ligar ou desligar o som">SOM</button>
 <button id="btn-pause" type="button" aria-label="Pausar o jogo" title="Pausar (P ou Esc)"><svg width="17" height="17" viewBox="0 0 24 24" fill="#ffe9b0" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg><span>PAUSE</span></button>
 <div id="overlay-pause" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pause-titulo">
@@ -326,6 +392,7 @@ botões grandes de atacar, bonk, nova, dash e poção, e botão de pause no topo
     <div class="pause-botoes">
       <button id="btn-pause-continuar" class="btn-pause-menu principal" type="button">▶&nbsp; CONTINUAR</button>
       <button id="btn-pause-reiniciar" class="btn-pause-menu" type="button">↻&nbsp; REINICIAR</button>
+      <button id="btn-pause-skins" class="btn-pause-menu" type="button">✦&nbsp; SKINS DO HERÓI</button>
       <button id="btn-pause-titulo" class="btn-pause-menu" type="button">⌂&nbsp; VOLTAR AO TÍTULO</button>
       <button id="btn-pause-som" class="btn-pause-menu" type="button">SOM: LIGADO</button>
     </div>
@@ -347,6 +414,15 @@ botões grandes de atacar, bonk, nova, dash e poção, e botão de pause no topo
     <div id="loja-itens"></div>
     <button id="btn-loja-continuar" type="button">CONTINUAR A LUTA ▸</button>
     <p class="overlay-dica">Toque num item para comprar · Enter para continuar</p>
+  </div>
+</div>
+<div id="overlay-skins" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="skins-titulo">
+  <div class="overlay-caixa">
+    <h2 id="skins-titulo">Skins do Warlord</h2>
+    <p id="skins-sub">Pegue skins em baús de elite e do chefe, ou compre na loja entre ondas. Toque numa skin desbloqueada para equipar.</p>
+    <div id="grade-skins"></div>
+    <button id="btn-skins-fechar" type="button">FECHAR</button>
+    <p class="overlay-dica">V ou Esc para fechar · a skin equipada fica valendo na luta</p>
   </div>
 </div>
 <button id="btn-comecar" type="button">⚔&nbsp; COMEÇAR</button>
@@ -759,8 +835,8 @@ window.addEventListener('keydown', (ev) => {
     avisoSom = performance.now() + 1600;
     if (masterGain) masterGain.gain.value = mudo ? 0 : 0.5;
   }
-  // P/Esc são do pause: no título eles não começam a partida
-  if (c === 'KeyP' || c === 'Escape') iniciarAudio();
+  // P/Esc (pause) e V (skins): no título eles não começam a partida
+  if (c === 'KeyP' || c === 'Escape' || c === 'KeyV') iniciarAudio();
   else primeiroInput();
 });
 window.addEventListener('keyup', (ev) => teclas.delete(ev.code));
@@ -788,7 +864,7 @@ let modoToque = window.matchMedia && window.matchMedia('(pointer: coarse)').matc
 const toque = {
   joyId: null, joyCx: 0, joyCy: 0, joyX: 0, joyY: 0,   // vetor -1..1
   ataque: false,
-  dashPendente: false, novaPendente: false, pocaoPendente: false, bonkPendente: false,
+  dashPendente: false, novaPendente: false, pocaoPendente: false,
   renascerPendente: false
 };
 function ativarModoToque() {
@@ -863,7 +939,6 @@ const btnAtaque = ligarBotao('btn-ataque',
 const btnDash = ligarBotao('btn-dash', () => { toque.dashPendente = true; });
 const btnNova = ligarBotao('btn-nova', () => { toque.novaPendente = true; });
 const btnPocao = ligarBotao('btn-pocao', () => { toque.pocaoPendente = true; });
-const btnBonk = ligarBotao('btn-bonk', () => { toque.bonkPendente = true; });
 const pocaoQtd = document.getElementById('pocao-qtd');
 
 ligarBotao('btn-comecar', () => { ativarModoToque(); primeiroInput(); });
@@ -899,15 +974,18 @@ function atualizarBotoesMobile() {
   const cdA = clamp(ler(17) / Math.max(1, cdMax.ataque), 0, 1);
   const cdD = clamp(ler(18) / Math.max(1, cdMax.dash), 0, 1);
   const cdN = clamp(ler(19) / Math.max(1, cdMax.nova), 0, 1);
-  const cdB = (typeof mec !== 'undefined') ? clamp(mec.bonkCd / Math.max(0.1, mec.bonkCdMax), 0, 1) : 0;
-  const chave = cdA.toFixed(2) + '/' + cdD.toFixed(2) + '/' + cdN.toFixed(2) + '/' + cdB.toFixed(2) + '/' + ler(12);
+  const radiacao = Math.ceil(mec.radiacaoTempo);
+  const chave = cdA.toFixed(2) + '/' + cdD.toFixed(2) + '/' + cdN.toFixed(2) + '/' + ler(12) + '/' + radiacao;
   if (chave === ultimoEstadoBotoes) return;
   ultimoEstadoBotoes = chave;
   btnAtaque.style.setProperty('--cd', cdA.toFixed(3));
   btnDash.style.setProperty('--cd', cdD.toFixed(3));
   btnNova.style.setProperty('--cd', cdN.toFixed(3));
-  btnBonk.style.setProperty('--cd', cdB.toFixed(3));
   pocaoQtd.textContent = ler(12);
+  btnPocao.classList.toggle('bloqueada', radiacao > 0);
+  btnPocao.setAttribute('aria-label', radiacao > 0
+    ? 'Poção bloqueada pela radiação por mais ' + radiacao + ' segundos'
+    : 'Beber poção');
 }
 
 function montarInput() {
@@ -919,7 +997,10 @@ function montarInput() {
   if (mouse.esquerdo || teclas.has('KeyJ')) bits |= 16;
   if (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouse.direito) bits |= 32;
   if (teclas.has('Space') || teclas.has('KeyK')) bits |= 64;
-  if (teclas.has('KeyQ')) bits |= 128;
+  if (teclas.has('KeyQ')) {
+    if (mec.radiacaoTempo > 0) avisoPocaoBloqueada();
+    else bits |= 128;
+  }
   if (teclas.has('KeyR') && ler(1) === 1) bits |= 256;   // renascer só quando morto
 
   // joystick: vetor da tela vira os mesmos bits do WASD (8 direções)
@@ -932,7 +1013,11 @@ function montarInput() {
   // dash/nova/poção/renascer: toque rápido fica guardado até o próximo tick
   if (toque.dashPendente) { bits |= 32; toque.dashPendente = false; }
   if (toque.novaPendente) { bits |= 64; toque.novaPendente = false; }
-  if (toque.pocaoPendente) { bits |= 128; toque.pocaoPendente = false; }
+  if (toque.pocaoPendente) {
+    if (mec.radiacaoTempo > 0) avisoPocaoBloqueada();
+    else bits |= 128;
+    toque.pocaoPendente = false;
+  }
   if (toque.renascerPendente) {
     if (ler(1) === 1) bits |= 256;
     toque.renascerPendente = false;
@@ -1525,6 +1610,357 @@ function barraVida(x, y, largura, frac, cor) {
   ctx.restore();
 }
 
+/* ---------------- Skins do herói ----------------
+   Colecionáveis de baús (elite, chefe e baú de onda) e da loja entre
+   ondas. Cada skin muda paleta, acessório e arma desenhados no canvas.
+   Desbloqueadas e equipada ficam na sessão; morrer ou reiniciar a
+   partida não perde skin nenhuma. */
+const SKINS = [
+  { id: 'warlord', nome: 'Warlord Original', raridade: 'Inicial', corRaridade: '#cbb98f',
+    peso: 0, preco: 0, fonte: 'Você já começa com ela', acessorio: 'capuz', arma: 'espada',
+    corCorte: 'rgba(170,220,255,',
+    paleta: { capa: '#4a1220', capaBorda: 'rgba(255,120,130,0.25)', perna: '#232a3d', perna2: '#2b3349',
+      bota: '#171c2a', bota2: '#1c2233', tunica: '#39445f', peitoral: '#4a5878', detalhe: 'rgba(210,225,255,0.35)',
+      cinto: '#2a1e14', fivela: '#c9a44a', ombreira: '#57678c', ombreira2: '#64759c',
+      escudo: '#5a2a30', escudo2: '#7a3740', emblema: '#c9a44a', cabeca: '#1d2436', cabeca2: '#26304a',
+      rosto: '#0c0f18', olhos: '#9fe8ff', olhos2: '#7fd4ff', cachecol: '#7a1f2e', braco: '#46536f',
+      lamina: '#cfdcf2', brilho: null } },
+  { id: 'pedra', nome: 'Cavaleiro de Pedra', raridade: 'Comum', corRaridade: '#b8c7e0',
+    peso: 44, preco: 55, fonte: 'Baús e loja', acessorio: 'pedra', arma: 'martelo',
+    corCorte: 'rgba(255,205,140,',
+    paleta: { capa: '#3a2f28', capaBorda: 'rgba(255,190,120,0.3)', perna: '#4a4238', perna2: '#554a3e',
+      bota: '#2c2620', bota2: '#332b24', tunica: '#5d5348', peitoral: '#776a5c', detalhe: 'rgba(255,230,190,0.4)',
+      cinto: '#33261a', fivela: '#ffb02e', ombreira: '#6e6154', ombreira2: '#857664',
+      escudo: '#4d443a', escudo2: '#655848', emblema: '#ffb02e', cabeca: '#4a4238', cabeca2: '#655848',
+      rosto: '#171310', olhos: '#ffb02e', olhos2: '#ff942e', cachecol: '#7a4e28', braco: '#655848',
+      lamina: '#8a7a68', brilho: null } },
+  { id: 'mago', nome: 'Mago Cinzento', raridade: 'Raro', corRaridade: '#7fd4ff',
+    peso: 28, preco: 90, fonte: 'Baús e loja', acessorio: 'mago', arma: 'cajado',
+    corCorte: 'rgba(190,220,255,',
+    paleta: { capa: '#3d4450', capaBorda: 'rgba(200,220,255,0.35)', perna: '#39404c', perna2: '#454e5c',
+      bota: '#232830', bota2: '#2a303a', tunica: '#59636f', peitoral: '#6d7885', detalhe: 'rgba(220,240,255,0.45)',
+      cinto: '#2e2620', fivela: '#bfe0ff', ombreira: '#4d5664', ombreira2: '#5d6878',
+      escudo: '#39404c', escudo2: '#4d5664', emblema: '#bfe0ff', cabeca: '#59636f', cabeca2: '#454e5c',
+      rosto: '#20262e', olhos: '#cfeaff', olhos2: '#9fe8ff', cachecol: '#d8dde2', braco: '#59636f',
+      lamina: '#7a5a38', brilho: null } },
+  { id: 'cacador', nome: 'Caçador Sombrio', raridade: 'Épico', corRaridade: '#c07dff',
+    peso: 16, preco: 140, fonte: 'Baús e loja', acessorio: 'cacador', arma: 'arco',
+    corCorte: 'rgba(150,255,190,',
+    paleta: { capa: '#12241c', capaBorda: 'rgba(110,255,170,0.3)', perna: '#1c2b24', perna2: '#24362c',
+      bota: '#101a14', bota2: '#16221a', tunica: '#274033', peitoral: '#33523f', detalhe: 'rgba(170,255,205,0.4)',
+      cinto: '#241a10', fivela: '#7ee787', ombreira: '#2e4a3a', ombreira2: '#3a5c48',
+      escudo: '#1e3328', escudo2: '#2a4636', emblema: '#7ee787', cabeca: '#16261e', cabeca2: '#1f362a',
+      rosto: '#08120c', olhos: '#7ee787', olhos2: '#4dd977', cachecol: '#1f4d33', braco: '#2e4a3a',
+      lamina: '#8a6a42', brilho: null } },
+  { id: 'paladino', nome: 'Paladino Dourado', raridade: 'Lendário', corRaridade: '#ffd94d',
+    peso: 8, preco: 210, fonte: 'Baús e loja', acessorio: 'paladino', arma: 'espada',
+    corCorte: 'rgba(255,235,170,',
+    paleta: { capa: '#7a5a14', capaBorda: 'rgba(255,230,160,0.55)', perna: '#8a7a52', perna2: '#9a8a5e',
+      bota: '#5c4c2a', bota2: '#6a5832', tunica: '#e8dcc0', peitoral: '#fff3da', detalhe: 'rgba(255,200,80,0.65)',
+      cinto: '#6a4a10', fivela: '#ffd94d', ombreira: '#c9a44a', ombreira2: '#e0bc5c',
+      escudo: '#f2e4c0', escudo2: '#ffd98a', emblema: '#c9932a', cabeca: '#c9a44a', cabeca2: '#e0bc5c',
+      rosto: '#3a2c14', olhos: '#ffe98a', olhos2: '#ffd94d', cachecol: '#fff3da', braco: '#d8c9a3',
+      lamina: '#fff6d8', brilho: null } },
+  { id: 'espectro', nome: 'Espectro do Covil', raridade: 'Mítico', corRaridade: '#ff8aff',
+    peso: 4, preco: 300, fonte: 'Baús e loja', acessorio: 'espectro', arma: 'foice',
+    corCorte: 'rgba(160,240,255,', transparencia: 0.86,
+    paleta: { capa: 'rgba(70,150,190,0.55)', capaBorda: 'rgba(190,245,255,0.6)', perna: '#7fd4e8', perna2: '#9fe8f5',
+      bota: '#7fd4e8', bota2: '#9fe8f5', tunica: 'rgba(140,220,240,0.75)', peitoral: 'rgba(200,245,255,0.85)',
+      detalhe: 'rgba(255,255,255,0.7)', cinto: 'rgba(90,170,200,0.8)', fivela: '#e8fbff',
+      ombreira: 'rgba(150,225,245,0.8)', ombreira2: 'rgba(190,245,255,0.9)',
+      escudo: 'rgba(110,195,225,0.55)', escudo2: 'rgba(170,235,250,0.7)', emblema: '#ffffff',
+      cabeca: 'rgba(170,235,250,0.85)', cabeca2: 'rgba(210,250,255,0.95)',
+      rosto: '#0a2a3a', olhos: '#ffffff', olhos2: '#bff2ff', cachecol: 'rgba(220,250,255,0.9)',
+      braco: 'rgba(170,235,250,0.85)', lamina: '#e8fbff', brilho: null } }
+];
+SKINS[0].paleta.brilho = brilhoAzul;
+SKINS[1].paleta.brilho = brilhoLaranja;
+SKINS[2].paleta.brilho = brilhoAzul;
+SKINS[3].paleta.brilho = brilhoVerde;
+SKINS[4].paleta.brilho = brilhoOuro;
+SKINS[5].paleta.brilho = brilhoAzul;
+
+let skinAtualId = 'warlord';
+const skinsDesbloqueadas = new Set(['warlord']);
+function skinAtual() {
+  return SKINS.find(s => s.id === skinAtualId) || SKINS[0];
+}
+function pct(v) { return Math.round(v * 100) + '%'; }
+
+/* Aviso grande no topo da tela (skin nova, bomba atômica, poção...). */
+let avisoEspecial = null;
+function mostrarAviso(titulo, sub, cor, duracao, sub2) {
+  avisoEspecial = {
+    titulo, sub, sub2: sub2 || '', cor: cor || '#ffd94d',
+    inicio: performance.now(), ate: performance.now() + (duracao || 3.2) * 1000
+  };
+}
+
+function desbloquearSkin(id, origem, equipar) {
+  const skin = SKINS.find(s => s.id === id);
+  if (!skin || skinsDesbloqueadas.has(id)) return null;
+  skinsDesbloqueadas.add(id);
+  if (equipar !== false) skinAtualId = id;
+  mostrarAviso('✦ Nova skin: ' + skin.nome + '!',
+    skin.raridade + (origem ? ' · veio de ' + origem : '') + ' · equipada na hora',
+    skin.corRaridade, 4.2, 'Troque quando quiser no botão SKINS ou na tecla V');
+  somNivel();
+  if (pronto && comecou && ler(1) === 0) {
+    const p = posJogador();
+    explosao(p.x, p.y, skin.corRaridade, 52, 3.2, 3.4, 1.0);
+    aneis.push({ x: p.x, y: p.y, r: 0.3, vida: 0, vidaMax: 0.8, cor: '255,217,77' });
+    flutuantes.push({ x: p.x, y: p.y, valor: 'SKIN!', tipo: 3, vida: 0, vidaMax: 1.6 });
+  }
+  if (!overlaySkins.hidden) construirGradeSkins();
+  return skin;
+}
+function equiparSkin(id) {
+  const skin = SKINS.find(s => s.id === id);
+  if (!skin || !skinsDesbloqueadas.has(id)) return false;
+  skinAtualId = id;
+  mostrarAviso('Skin equipada: ' + skin.nome, skin.raridade, skin.corRaridade, 2.0);
+  somPocao();
+  if (!overlaySkins.hidden) construirGradeSkins();
+  return true;
+}
+/* Sorteio ponderado por raridade entre as skins ainda bloqueadas. */
+function sortearSkinBloqueada() {
+  const bloqueadas = SKINS.filter(s => !skinsDesbloqueadas.has(s.id));
+  if (!bloqueadas.length) return null;
+  const total = bloqueadas.reduce((a, s) => a + s.peso, 0);
+  let r = Math.random() * total;
+  for (const skin of bloqueadas) {
+    r -= skin.peso;
+    if (r <= 0) return skin;
+  }
+  return bloqueadas[bloqueadas.length - 1];
+}
+/* Chance de skin ao abrir baú, conforme a fonte. Chefe garante. */
+function tentarDropSkin(fonte) {
+  const bloqueadas = SKINS.filter(s => !skinsDesbloqueadas.has(s.id));
+  if (!bloqueadas.length) return 'completa';
+  const chance = fonte === 'chefe' ? 1 : fonte === 'elite' ? 0.55 : 0.25;
+  if (Math.random() >= chance) return null;
+  const skin = sortearSkinBloqueada();
+  if (!skin) return null;
+  const origem = fonte === 'chefe' ? 'baú do chefe' : fonte === 'elite' ? 'baú de elite' : 'baú da onda';
+  return desbloquearSkin(skin.id, origem, true);
+}
+
+/* Miniatura da skin no cartão da tela de skins (mesma paleta do jogo). */
+function desenharPreviewSkin(tela, skin, bloqueada) {
+  const g = tela.getContext('2d');
+  const pal = skin.paleta;
+  g.clearRect(0, 0, tela.width, tela.height);
+  const cx = tela.width / 2, base = tela.height - 12;
+  const el = (x, y, rx, ry, cor) => {
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = cor; g.fill();
+  };
+  const pol = (pontos, cor) => {
+    g.beginPath(); g.moveTo(pontos[0][0], pontos[0][1]);
+    for (let i = 1; i < pontos.length; i++) g.lineTo(pontos[i][0], pontos[i][1]);
+    g.closePath(); g.fillStyle = cor; g.fill();
+  };
+  const lin = (x1, y1, x2, y2, larg, cor) => {
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2);
+    g.lineWidth = larg; g.lineCap = 'round'; g.strokeStyle = cor; g.stroke();
+  };
+  el(cx, base + 3, 34, 8, 'rgba(0,0,0,0.5)');
+  const aura = g.createRadialGradient(cx, base - 58, 4, cx, base - 58, 58);
+  aura.addColorStop(0, skin.corRaridade + '55');
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = aura; g.fillRect(0, 0, tela.width, tela.height);
+  g.save();
+  if (skin.transparencia) g.globalAlpha = skin.transparencia;
+  // capa
+  g.beginPath();
+  g.moveTo(cx - 5, base - 84);
+  g.quadraticCurveTo(cx - 34, base - 62, cx - 38, base - 8);
+  g.quadraticCurveTo(cx - 20, base - 18, cx - 9, base - 24);
+  g.quadraticCurveTo(cx - 13, base - 54, cx - 5, base - 84);
+  g.fillStyle = pal.capa; g.fill();
+  if (skin.acessorio === 'espectro') {
+    pol([[cx - 15, base - 34], [cx + 16, base - 34], [cx + 12, base - 4], [cx + 5, base - 14],
+         [cx - 1, base - 3], [cx - 7, base - 14], [cx - 13, base - 5]], pal.tunica);
+  } else {
+    lin(cx - 5, base - 34, cx - 9, base - 2, 10, pal.perna);
+    lin(cx + 7, base - 34, cx + 11, base - 2, 10, pal.perna2);
+    el(cx - 6, base - 2, 8, 4, pal.bota);
+    el(cx + 14, base - 2, 8, 4, pal.bota2);
+  }
+  pol([[cx - 16, base - 30], [cx + 17, base - 30], [cx + 13, base - 80], [cx - 11, base - 80]], pal.tunica);
+  pol([[cx - 11, base - 80], [cx + 13, base - 80], [cx + 10, base - 54], [cx - 8, base - 54]], pal.peitoral);
+  pol([[cx - 16, base - 38], [cx + 17, base - 38], [cx + 16, base - 30], [cx - 15, base - 30]], pal.cinto);
+  g.fillStyle = pal.fivela; g.fillRect(cx - 4, base - 38, 8, 7);
+  el(cx - 13, base - 79, 11, 8.5, pal.ombreira);
+  el(cx + 15, base - 79, 12, 9, pal.ombreira2);
+  // escudo
+  pol([[cx - 34, base - 70], [cx - 18, base - 70], [cx - 19, base - 42], [cx - 26, base - 32], [cx - 33, base - 42]], pal.escudo);
+  pol([[cx - 31, base - 67], [cx - 21, base - 67], [cx - 21.5, base - 44], [cx - 26, base - 37], [cx - 30.5, base - 44]], pal.escudo2);
+  if (skin.acessorio === 'paladino') {
+    lin(cx - 26, base - 64, cx - 26, base - 42, 4.5, pal.emblema);
+    lin(cx - 31, base - 56, cx - 21, base - 56, 4.5, pal.emblema);
+  } else {
+    el(cx - 26, base - 54, 4.2, 5.4, pal.emblema);
+  }
+  // cabeça e acessório
+  el(cx + 2, base - 94, 13.5, 14.5, pal.cabeca);
+  if (skin.acessorio === 'mago') {
+    pol([[cx - 16, base - 102], [cx + 20, base - 102], [cx + 8, base - 106], [cx + 2, base - 138], [cx - 6, base - 107]], pal.cabeca2);
+    pol([[cx - 6, base - 88], [cx + 12, base - 88], [cx + 3, base - 58]], '#d8dde2');
+  } else if (skin.acessorio === 'paladino') {
+    pol([[cx - 11, base - 102], [cx + 15, base - 102], [cx + 11, base - 92], [cx - 7, base - 92]], pal.cabeca2);
+    g.beginPath(); g.ellipse(cx + 2, base - 114, 15, 4.6, 0, 0, Math.PI * 2);
+    g.strokeStyle = '#ffd94d'; g.lineWidth = 3.4; g.stroke();
+  } else if (skin.acessorio === 'pedra') {
+    pol([[cx - 12, base - 100], [cx - 6, base - 116], [cx, base - 104], [cx + 6, base - 118], [cx + 12, base - 102], [cx + 15, base - 94], [cx - 10, base - 94]], pal.cabeca2);
+  } else {
+    pol([[cx - 11, base - 100], [cx + 3, base - 118], [cx + 15, base - 101], [cx + 9, base - 92], [cx - 6, base - 92]], pal.cabeca2);
+    if (skin.acessorio === 'cacador') lin(cx + 10, base - 108, cx + 24, base - 122, 4, '#7ee787');
+  }
+  el(cx + 5.5, base - 92, 9.5, 10.5, pal.rosto);
+  el(cx + 9, base - 94, 2.5, 1.8, pal.olhos);
+  el(cx + 2.5, base - 94, 2.1, 1.6, pal.olhos2);
+  if (skin.acessorio !== 'mago') {
+    pol([[cx - 8, base - 82], [cx + 13, base - 82], [cx + 10, base - 74], [cx - 5, base - 74]], pal.cachecol);
+  }
+  // arma
+  const maoX = cx + 24, maoY = base - 62;
+  lin(cx + 15, base - 78, maoX, maoY, 10, pal.braco);
+  el(maoX, maoY, 5, 5, '#c8a07a');
+  if (skin.arma === 'martelo') {
+    lin(maoX, maoY, maoX + 24, maoY - 34, 7, '#7a4e28');
+    g.save(); g.translate(maoX + 27, maoY - 40); g.rotate(0.6);
+    g.fillStyle = pal.lamina; g.strokeStyle = pal.emblema; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(-19, -12, 38, 24, 5); g.fill(); g.stroke();
+    g.restore();
+  } else if (skin.arma === 'cajado') {
+    lin(maoX - 4, base - 6, maoX + 14, maoY - 52, 6, pal.lamina);
+    el(maoX + 16, maoY - 58, 9, 9, '#bfe0ff');
+    el(maoX + 13, maoY - 61, 3.4, 3.4, '#ffffff');
+  } else if (skin.arma === 'arco') {
+    g.beginPath(); g.arc(maoX + 8, maoY - 12, 34, -1.15, 1.15);
+    g.strokeStyle = pal.lamina; g.lineWidth = 5; g.stroke();
+    const x1 = maoX + 8 + Math.cos(-1.15) * 34, y1 = maoY - 12 + Math.sin(-1.15) * 34;
+    const x2 = maoX + 8 + Math.cos(1.15) * 34, y2 = maoY - 12 + Math.sin(1.15) * 34;
+    lin(x1, y1, x2, y2, 1.8, 'rgba(240,255,240,0.85)');
+    lin(maoX - 8, maoY - 12, maoX + 34, maoY - 12, 3.4, '#d8c9a3');
+    pol([[maoX + 34, maoY - 12], [maoX + 24, maoY - 17], [maoX + 24, maoY - 7]], '#e8f5e8');
+  } else if (skin.arma === 'foice') {
+    lin(maoX, maoY + 16, maoX + 18, maoY - 52, 5.5, '#4a6a7a');
+    g.beginPath(); g.arc(maoX + 18, maoY - 52, 30, -0.4, 1.5);
+    g.strokeStyle = pal.lamina; g.lineWidth = 6; g.stroke();
+  } else {
+    lin(maoX, maoY, maoX + 30, maoY - 42, 6.5, pal.lamina);
+    pol([[maoX + 24, maoY - 34], [maoX + 36, maoY - 50], [maoX + 31, maoY - 30]], pal.lamina);
+    lin(maoX + 4, maoY - 12, maoX + 16, maoY - 2, 5, pal.fivela);
+  }
+  g.restore();
+  if (bloqueada) {
+    g.fillStyle = 'rgba(5,3,10,0.20)';
+    g.fillRect(0, 0, tela.width, tela.height);
+    g.font = 'bold 34px Georgia, serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(255,233,176,0.92)';
+    g.fillText('?', cx, base - 62);
+  }
+}
+
+const overlaySkins = document.getElementById('overlay-skins');
+let skinsAberto = false;
+function construirGradeSkins() {
+  const grade = document.getElementById('grade-skins');
+  grade.innerHTML = '';
+  document.getElementById('skins-sub').textContent =
+    'Você tem ' + skinsDesbloqueadas.size + ' de ' + SKINS.length + ' skins. ' +
+    'Pegue em baús de elite e do chefe, ou compre na loja entre ondas.';
+  for (const skin of SKINS) {
+    const desbloqueada = skinsDesbloqueadas.has(skin.id);
+    const equipada = skinAtualId === skin.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'skin-card' + (equipada ? ' equipada' : '') + (desbloqueada ? '' : ' bloqueada');
+    btn.setAttribute('aria-pressed', equipada ? 'true' : 'false');
+    btn.setAttribute('aria-label', skin.nome + ', ' + skin.raridade + (equipada
+      ? ', equipada' : desbloqueada ? ', toque para equipar' : ', bloqueada: ' + skin.fonte));
+    const tela = document.createElement('canvas');
+    tela.width = 150; tela.height = 176;
+    btn.appendChild(tela);
+    const nome = document.createElement('span');
+    nome.className = 'skin-nome'; nome.textContent = skin.nome;
+    btn.appendChild(nome);
+    const raridade = document.createElement('span');
+    raridade.className = 'skin-raridade'; raridade.textContent = skin.raridade;
+    raridade.style.color = skin.corRaridade;
+    btn.appendChild(raridade);
+    const status = document.createElement('span');
+    status.className = 'skin-status';
+    status.textContent = equipada ? '✓ EQUIPADA'
+      : desbloqueada ? 'Toque para equipar'
+      : 'Bloqueada · ' + skin.fonte + ' · ' + skin.preco + ' ouro na loja';
+    btn.appendChild(status);
+    desenharPreviewSkin(tela, skin, !desbloqueada);
+    btn.addEventListener('click', () => {
+      if (desbloqueada) equiparSkin(skin.id);
+      else {
+        tom(180, 90, 0.18, 'square', 0.14);
+        mostrarAviso(skin.nome + ' ainda está bloqueada',
+          skin.raridade + ' · ' + skin.fonte + ' · ' + skin.preco + ' de ouro na loja',
+          skin.corRaridade, 2.6);
+      }
+    });
+    grade.appendChild(btn);
+  }
+}
+function abrirSkins() {
+  if (aberturaAtiva || skinsAberto) return;
+  if (!overlayEscolha.hidden || !overlayLoja.hidden) return;   // cartas/loja mandam na tela
+  skinsAberto = true;
+  overlayPause.hidden = true;
+  construirGradeSkins();
+  document.getElementById('btn-skins-fechar').textContent = pausadoUsuario
+    ? 'VOLTAR AO PAUSE' : (comecou && ler(1) === 0 ? 'VOLTAR À LUTA' : 'FECHAR');
+  overlaySkins.hidden = false;
+  if (comecou && ler(1) === 0) mec.pausado = true;   // congela a luta enquanto escolhe
+  iniciarAudio();
+  document.getElementById('btn-skins-fechar').focus({ preventScroll: true });
+}
+function fecharSkins() {
+  if (!skinsAberto) return;
+  skinsAberto = false;
+  overlaySkins.hidden = true;
+  if (pausadoUsuario) {
+    overlayPause.hidden = false;
+    mec.pausado = true;
+  } else if (comecou && ler(1) === 0) {
+    processarFila();   // cartas/loja pendentes assumem; senão a luta volta
+  }
+}
+document.getElementById('btn-skins').addEventListener('click', (ev) => {
+  ev.preventDefault(); ev.stopPropagation();
+  abrirSkins();
+  ev.currentTarget.blur();
+});
+document.getElementById('btn-pause-skins').addEventListener('click', (ev) => {
+  abrirSkins();
+  ev.currentTarget.blur();
+});
+document.getElementById('btn-skins-fechar').addEventListener('click', (ev) => {
+  fecharSkins();
+  ev.currentTarget.blur();
+});
+window.addEventListener('keydown', (ev) => {
+  if (ev.repeat || aberturaAtiva) return;
+  if (ev.code === 'KeyV') {
+    if (skinsAberto) fecharSkins();
+    else abrirSkins();
+  } else if (ev.code === 'Escape' && skinsAberto) {
+    ev.preventDefault();
+    ev.stopImmediatePropagation();   // Esc das skins não vira pause
+    fecharSkins();
+  }
+});
+
 function desenharJogador(pos, tempo) {
   const p = paraTela(pos.x, pos.y, 0);
   const morto = ler(1) === 1;
@@ -1534,25 +1970,33 @@ function desenharJogador(pos, tempo) {
   const andando = Math.hypot(pos.x - fotoJogador.x, pos.y - fotoJogador.y) > 0.004;
   const passo = andando ? Math.sin(tempo * 16) : 0;
   const bob = andando ? Math.abs(Math.sin(tempo * 16)) * 2.4 : Math.sin(tempo * 2.4) * 0.9;
+  const skin = skinAtual();
+  const pal = skin.paleta;
 
   sombra(p.x, p.y, 0.62);
   if (morto) {
-    // corpo caído
+    // corpo caído, ainda com as cores da skin equipada
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s, s);
-    elipse(0, -3, 26, 8, '#2c3448');
-    elipse(-24, -5, 9, 7, '#1d2436');
-    linha(8, -4, 34, 2, 4, '#8fa3c7');            // espada caída
-    elipse(2, 1, 18, 5, 'rgba(120,14,26,0.55)'); // sangue
+    elipse(0, -3, 26, 8, pal.tunica);
+    elipse(-24, -5, 9, 7, pal.cabeca);
+    linha(8, -4, 34, 2, 4, pal.lamina);            // arma caída
+    elipse(2, 1, 18, 5, 'rgba(120,14,26,0.55)');   // sangue
     ctx.restore();
     return;
   }
 
-  // brilho sutil ao redor do herói
-  desenharBrilho(brilhoAzul, p.x, p.y - 30 * s, 62 * s, 0.20);
+  // brilho sutil ao redor do herói (verde radioativo após a bomba)
+  if (mec.radiacaoTempo > 0) {
+    desenharBrilho(brilhoVerde, p.x, p.y - 30 * s, 70 * s, 0.34 + 0.12 * Math.sin(tempo * 7));
+  } else {
+    desenharBrilho(pal.brilho || brilhoAzul, p.x, p.y - 30 * s, 62 * s,
+      skin.acessorio === 'espectro' ? 0.38 : 0.20);
+  }
 
   ctx.save();
-  ctx.translate(p.x, p.y - bob * s);
+  ctx.translate(p.x, p.y - bob * s - (skin.acessorio === 'espectro' ? (3 + Math.sin(tempo * 3) * 2) * s : 0));
   ctx.scale(s * lado, s);
+  if (skin.transparencia) ctx.globalAlpha = skin.transparencia;
 
   // capa esvoaçante (atrás)
   const ondaCapa = Math.sin(tempo * 7) * 4 + (andando ? 7 : 0);
@@ -1561,58 +2005,114 @@ function desenharJogador(pos, tempo) {
   ctx.quadraticCurveTo(-26 - ondaCapa, -34, -30 - ondaCapa, -4 + Math.sin(tempo * 9) * 3);
   ctx.quadraticCurveTo(-16, -10, -7, -14);
   ctx.quadraticCurveTo(-10, -30, -4, -46);
-  ctx.fillStyle = '#4a1220'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255,120,130,0.25)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = pal.capa; ctx.fill();
+  ctx.strokeStyle = pal.capaBorda; ctx.lineWidth = 1.2; ctx.stroke();
 
-  // pernas / botas
-  linha(-3, -18, -5 + passo * 7, -1, 6.5, '#232a3d');
-  linha(4, -18, 6 - passo * 7, -1, 6.5, '#2b3349');
-  elipse(-5 + passo * 7 + 2, -1, 5.5, 2.6, '#171c2a');
-  elipse(6 - passo * 7 + 2, -1, 5.5, 2.6, '#1c2233');
+  if (skin.acessorio === 'espectro') {
+    // cauda fantasma ondulando no lugar das pernas
+    const ondula = Math.sin(tempo * 6) * 2.4;
+    poligono([[-10, -18], [11, -18], [9, -2 + ondula], [4, -9], [0, -1 - ondula],
+              [-4, -9], [-8, -2 + ondula]], pal.tunica);
+  } else {
+    // pernas / botas
+    linha(-3, -18, -5 + passo * 7, -1, 6.5, pal.perna);
+    linha(4, -18, 6 - passo * 7, -1, 6.5, pal.perna2);
+    elipse(-5 + passo * 7 + 2, -1, 5.5, 2.6, pal.bota);
+    elipse(6 - passo * 7 + 2, -1, 5.5, 2.6, pal.bota2);
+  }
 
   // túnica / armadura
-  poligono([[-10, -16], [11, -16], [8, -44], [-7, -44]], '#39445f');
-  poligono([[-7, -44], [8, -44], [6, -30], [-5, -30]], '#4a5878');       // peitoral
-  linha(-5, -38, 6, -38, 1.6, 'rgba(210,225,255,0.35)');
-  poligono([[-10, -20], [11, -20], [10.4, -15.5], [-9.4, -15.5]], '#2a1e14'); // cinto
-  ctx.fillStyle = '#c9a44a'; ctx.fillRect(-2.5, -20, 5, 4.5);            // fivela
+  poligono([[-10, -16], [11, -16], [8, -44], [-7, -44]], pal.tunica);
+  poligono([[-7, -44], [8, -44], [6, -30], [-5, -30]], pal.peitoral);     // peitoral
+  linha(-5, -38, 6, -38, 1.6, pal.detalhe);
+  if (skin.acessorio === 'pedra') {
+    linha(-4, -42, 0, -34, 1.3, 'rgba(30,24,18,0.65)');                   // rachaduras
+    linha(3, -40, 1, -32, 1.2, 'rgba(30,24,18,0.55)');
+    linha(-6, -28, -1, -24, 1.2, 'rgba(30,24,18,0.5)');
+  }
+  if (skin.acessorio === 'paladino') {
+    linha(0.5, -43, 0.5, -31, 2.6, pal.emblema);                          // cruz no peito
+    linha(-3.5, -38.5, 4.5, -38.5, 2.6, pal.emblema);
+  }
+  poligono([[-10, -20], [11, -20], [10.4, -15.5], [-9.4, -15.5]], pal.cinto);
+  ctx.fillStyle = pal.fivela; ctx.fillRect(-2.5, -20, 5, 4.5);            // fivela
   // ombreiras
-  elipse(-8, -43, 7, 5.5, '#57678c');
-  elipse(9, -43, 7.5, 6, '#64759c');
-  elipse(9, -45, 4.5, 2.6, 'rgba(220,235,255,0.4)');
+  elipse(-8, -43, 7, 5.5, pal.ombreira);
+  elipse(9, -43, 7.5, 6, pal.ombreira2);
+  elipse(9, -45, 4.5, 2.6, pal.detalhe);
+  if (skin.acessorio === 'pedra') {
+    poligono([[-14, -46], [-9, -54], [-5, -46]], pal.ombreira2);          // espinhos de pedra
+    poligono([[5, -47], [10, -55], [14, -47]], pal.ombreira2);
+  }
 
   // braço do escudo (atrás do corpo, lado esquerdo local)
-  linha(-8, -42, -14, -28 + passo * 2, 6, '#39445f');
-  poligono([[-21, -38], [-11, -38], [-11.5, -22], [-16, -15], [-20.5, -22]], '#5a2a30');
-  poligono([[-19, -36], [-13, -36], [-13.4, -23], [-16, -18], [-18.6, -23]], '#7a3740');
-  elipse(-16, -29, 2.6, 3.4, '#c9a44a');
+  linha(-8, -42, -14, -28 + passo * 2, 6, pal.tunica);
+  poligono([[-21, -38], [-11, -38], [-11.5, -22], [-16, -15], [-20.5, -22]], pal.escudo);
+  poligono([[-19, -36], [-13, -36], [-13.4, -23], [-16, -18], [-18.6, -23]], pal.escudo2);
+  if (skin.acessorio === 'paladino') {
+    linha(-16, -35, -16, -20, 3, pal.emblema);
+    linha(-19.5, -29.5, -12.5, -29.5, 3, pal.emblema);
+  } else if (skin.acessorio === 'mago') {
+    ctx.save();
+    ctx.strokeStyle = pal.emblema; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(-16, -28, 3.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    elipse(-16, -28, 1.5, 1.5, pal.emblema);
+  } else {
+    elipse(-16, -29, 2.6, 3.4, pal.emblema);
+  }
 
-  // cabeça com capuz
-  elipse(1, -52, 8.6, 9.4, '#1d2436');                                    // capuz
-  poligono([[-7, -56], [2, -66], [9, -57], [5, -52], [-4, -52]], '#26304a');
-  elipse(3.4, -51, 6.2, 7, '#0c0f18');                                    // rosto na sombra
+  // cabeça e acessório da skin
+  elipse(1, -52, 8.6, 9.4, pal.cabeca);
+  if (skin.acessorio === 'mago') {
+    // chapéu pontudo de mago cinzento
+    poligono([[-11, -57], [13, -57], [7, -60], [1, -80], [-5, -61]], pal.cabeca2);
+    poligono([[-11, -57], [13, -57], [12, -54], [-10, -54]], pal.cabeca);
+  } else if (skin.acessorio === 'paladino') {
+    poligono([[-7, -58], [9, -58], [7, -52], [-5, -52]], pal.cabeca2);    // elmo dourado
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,217,77,0.95)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(1, -65 - Math.sin(tempo * 3) * 1.2, 9.5, 3, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();                                                         // auréola
+  } else if (skin.acessorio === 'pedra') {
+    poligono([[-7, -57], [-3, -67], [1, -59], [5, -68], [9, -58], [8, -52], [-6, -52]], pal.cabeca2);
+  } else {
+    poligono([[-7, -56], [2, -66], [9, -57], [5, -52], [-4, -52]], pal.cabeca2);  // capuz
+    if (skin.acessorio === 'cacador') {
+      linha(6, -61, 15, -70, 2.6, '#7ee787');                              // pena do caçador
+    }
+  }
+  elipse(3.4, -51, 6.2, 7, pal.rosto);                                     // rosto na sombra
+  if (skin.acessorio === 'mago') {
+    poligono([[-2, -49], [8, -49], [3, -33]], '#d8dde2');                 // barba cinzenta
+  }
   // olhos brilhantes
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  elipse(5.6, -52, 1.7, 1.15, '#9fe8ff');
-  elipse(1.6, -52, 1.4, 1.0, '#7fd4ff');
+  elipse(5.6, -52, 1.7, 1.15, pal.olhos);
+  elipse(1.6, -52, 1.4, 1.0, pal.olhos2);
   ctx.restore();
-  // cachecol
-  poligono([[-5, -45], [8, -45], [6, -40], [-3, -40]], '#7a1f2e');
+  if (skin.acessorio === 'espectro') {
+    elipse(4.4, -46.5, 1.8, 2.4, '#0a2a3a');                               // boca de fantasma
+  }
+  // cachecol (o mago usa a barba no lugar)
+  if (skin.acessorio !== 'mago') {
+    poligono([[-5, -45], [8, -45], [6, -40], [-3, -40]], pal.cachecol);
+  }
 
-  // braço da espada + golpe girando conforme cd_ataque
+  // braço da arma + golpe girando conforme cd_ataque
   const cd = ler(17);
   let anguloEspada;
   if (cd > 0) {
     const prog = 1 - clamp(cd / Math.max(1, cdMax.ataque), 0, 1);
     anguloEspada = -2.35 + prog * 3.5;                                    // varredura do golpe
-    // arco do corte
+    // arco do corte na cor da skin
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.beginPath();
     ctx.arc(8, -40, 40, anguloEspada - 0.85, anguloEspada + 0.12);
     ctx.arc(8, -40, 22, anguloEspada + 0.12, anguloEspada - 0.85, true);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(170,220,255,' + (0.30 * (1 - prog) + 0.08).toFixed(3) + ')';
+    ctx.fillStyle = skin.corCorte + (0.30 * (1 - prog) + 0.08).toFixed(3) + ')';
     ctx.fill();
     ctx.restore();
   } else {
@@ -1621,23 +2121,64 @@ function desenharJogador(pos, tempo) {
   const ombroX = 9, ombroY = -42;
   const maoX = ombroX + Math.cos(anguloEspada) * 13;
   const maoY = ombroY + Math.sin(anguloEspada) * 13;
-  linha(ombroX, ombroY, maoX, maoY, 6.5, '#46536f');
-  elipse(maoX, maoY, 3.4, 3.4, '#c8a07a');
-  // lâmina
+  linha(ombroX, ombroY, maoX, maoY, 6.5, pal.braco);
+  elipse(maoX, maoY, 3.4, 3.4, skin.acessorio === 'espectro' ? pal.braco : '#c8a07a');
   const pontaX = maoX + Math.cos(anguloEspada) * 34;
   const pontaY = maoY + Math.sin(anguloEspada) * 34;
   const perpX = Math.cos(anguloEspada + Math.PI / 2), perpY = Math.sin(anguloEspada + Math.PI / 2);
-  poligono([
-    [maoX + perpX * 2.1, maoY + perpY * 2.1],
-    [pontaX, pontaY],
-    [maoX - perpX * 2.1, maoY - perpY * 2.1]
-  ], '#cfdcf2');
-  linha(maoX, maoY, pontaX, pontaY, 1.3, 'rgba(255,255,255,0.85)');
-  linha(maoX + perpX * 5.5, maoY + perpY * 5.5, maoX - perpX * 5.5, maoY - perpY * 5.5, 3, '#c9a44a'); // guarda
-  elipse(maoX - Math.cos(anguloEspada) * 4, maoY - Math.sin(anguloEspada) * 4, 2.4, 2.4, '#8a2432'); // pomo rubi
+
+  if (skin.arma === 'martelo') {
+    linha(maoX, maoY, pontaX, pontaY, 4.6, '#7a4e28');
+    ctx.save();
+    ctx.translate(pontaX, pontaY); ctx.rotate(anguloEspada + Math.PI / 2);
+    ctx.fillStyle = pal.lamina; ctx.strokeStyle = pal.emblema; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(-15, -9, 30, 18, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,220,170,0.35)'; ctx.fillRect(-15, -9, 30, 5);
+    ctx.restore();
+  } else if (skin.arma === 'cajado') {
+    linha(maoX - Math.cos(anguloEspada) * 16, maoY - Math.sin(anguloEspada) * 16, pontaX, pontaY, 4, pal.lamina);
+    desenharBrilho(brilhoAzul, pontaX, pontaY, 17, 0.85);
+    elipse(pontaX, pontaY, 6, 6, '#bfe0ff');
+    elipse(pontaX - 1.8, pontaY - 2, 2.2, 2.2, '#ffffff');
+  } else if (skin.arma === 'arco') {
+    const centroX = maoX + Math.cos(anguloEspada) * 17;
+    const centroY = maoY + Math.sin(anguloEspada) * 17;
+    ctx.save();
+    ctx.strokeStyle = pal.lamina; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(centroX, centroY, 25, anguloEspada - 1.15, anguloEspada + 1.15); ctx.stroke();
+    ctx.restore();
+    const x1 = centroX + Math.cos(anguloEspada - 1.15) * 25;
+    const y1 = centroY + Math.sin(anguloEspada - 1.15) * 25;
+    const x2 = centroX + Math.cos(anguloEspada + 1.15) * 25;
+    const y2 = centroY + Math.sin(anguloEspada + 1.15) * 25;
+    linha(x1, y1, x2, y2, 1.3, 'rgba(240,255,240,0.85)');
+    linha(maoX, maoY, pontaX + Math.cos(anguloEspada) * 6, pontaY + Math.sin(anguloEspada) * 6, 2.2, '#d8c9a3');
+    poligono([
+      [pontaX + Math.cos(anguloEspada) * 11, pontaY + Math.sin(anguloEspada) * 11],
+      [pontaX + perpX * 3.4, pontaY + perpY * 3.4],
+      [pontaX - perpX * 3.4, pontaY - perpY * 3.4]
+    ], '#e8f5e8');
+  } else if (skin.arma === 'foice') {
+    linha(maoX - Math.cos(anguloEspada) * 12, maoY - Math.sin(anguloEspada) * 12, pontaX, pontaY, 3.8, '#4a6a7a');
+    ctx.save();
+    ctx.strokeStyle = pal.lamina; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(pontaX, pontaY, 21, anguloEspada - 0.3, anguloEspada + 1.55); ctx.stroke();
+    ctx.restore();
+  } else {
+    // lâmina
+    poligono([
+      [maoX + perpX * 2.1, maoY + perpY * 2.1],
+      [pontaX, pontaY],
+      [maoX - perpX * 2.1, maoY - perpY * 2.1]
+    ], pal.lamina);
+    linha(maoX, maoY, pontaX, pontaY, 1.3, 'rgba(255,255,255,0.85)');
+    linha(maoX + perpX * 5.5, maoY + perpY * 5.5, maoX - perpX * 5.5, maoY - perpY * 5.5, 3, pal.fivela);
+    elipse(maoX - Math.cos(anguloEspada) * 4, maoY - Math.sin(anguloEspada) * 4, 2.4, 2.4, pal.emblema);
+  }
 
   ctx.restore();
 }
+
 
 const TAMANHO_INIMIGO = [0.95, 1.05, 0.85, 1.0, 1.5, 2.7];
 
@@ -2071,8 +2612,9 @@ function desenharHUDToque(tempo) {
     'MANA  ' + Math.max(0, mana) + '/' + manaMax);
 
   // linha 4: nível/XP · abates · ouro (XP como barrinha atrás do texto)
+  // linha 5: chance do bonk automático e da bomba atômica (ou radiação)
   const yStats = 100;
-  painel(margem, yStats, larg, 26);
+  painel(margem, yStats, larg, 48);
   ctx.save();
   ctx.fillStyle = 'rgba(122,63,209,0.55)';
   const fracXP = clamp(xp / xpProx, 0, 1);
@@ -2083,10 +2625,17 @@ function desenharHUDToque(tempo) {
   texto('Nv. ' + nivel + ' · Arma ' + ler(29), margem + larg * 0.20, yStats + 14, 14, '#efe2ff');
   texto('Abates ' + ler(3) + ' · Restam ' + ler(20), W / 2, yStats + 14, 14, '#e8dcc3');
   texto('Ouro ' + ler(4), margem + larg * 0.86, yStats + 14, 14, '#ffd94d');
+  if (mec.radiacaoTempo > 0) {
+    texto('☢ RADIAÇÃO ' + formatarTempo(Math.ceil(mec.radiacaoTempo)) + ' · poções bloqueadas',
+      W / 2, yStats + 37, 13.5, '#ff8a7a');
+  } else {
+    texto('BONK ' + pct(mec.bonkChance) + ' por ataque · ☢ ATÔMICA ' + pct(mec.atomicaChance),
+      W / 2, yStats + 37, 13.5, '#ffb02e');
+  }
 
   // barra do chefe abaixo das barras
   if (ler(26) > 0) {
-    const y = 140;
+    const y = 172;
     texto('☠  O CHEFE DESPERTOU  ☠', W / 2, y, 16, '#ff7a86');
     barraHUD(margem, y + 12, larg, 18, ler(25) / Math.max(1, ler(26)), '#6e1220', '#ff5a6a',
       Math.max(0, ler(25)) + ' / ' + ler(26));
@@ -2111,7 +2660,7 @@ function desenharHUDToque(tempo) {
   }
 
   if (performance.now() < avisoSom) {
-    texto(mudo ? 'Som desligado' : 'Som ligado', W / 2, 172, 17, '#ffe9b0');
+    texto(mudo ? 'Som desligado' : 'Som ligado', W / 2, 226, 17, '#ffe9b0');
   }
 }
 
@@ -2134,19 +2683,29 @@ function desenharHUD(tempo) {
   // topo esquerdo: nível, arma, kills, ouro, poções
   // (em tela estreita desce para nao sobrepor o painel central)
   const yEsq = estreito ? 66 : 12;
-  painel(14, yEsq, 212, 118);
+  painel(14, yEsq, 212, 170);
   texto('Nível ' + nivel, 28, yEsq + 22, 19, '#f2dfae', 'left');
   texto('Arma nv. ' + ler(29), 212, yEsq + 22, 14, '#b8c7e0', 'right');
   texto('Abates: ' + kills, 28, yEsq + 48, 16, '#e8dcc3', 'left');
   texto('Inimigos: ' + ler(20), 212, yEsq + 48, 14, '#e8a0a8', 'right');
   elipse(36, yEsq + 74, 8, 8, '#c9932a'); elipse(36, yEsq + 74, 5.6, 5.6, '#ffd94d');
   texto('Ouro: ' + ouro, 52, yEsq + 75, 16, '#ffd94d', 'left');
-  texto('Poções: ' + pocoes + '  (Q)', 28, yEsq + 100, 15, '#ff9aa6', 'left');
+  if (mec.radiacaoTempo > 0) {
+    texto('Poções: ' + pocoes + '  ☢ bloqueadas', 28, yEsq + 100, 15, '#ff8a7a', 'left');
+  } else {
+    texto('Poções: ' + pocoes + '  (Q)', 28, yEsq + 100, 15, '#ff9aa6', 'left');
+  }
+  texto('Bonk automático: ' + pct(mec.bonkChance) + '/ataque', 28, yEsq + 126, 15, '#ffb02e', 'left');
+  if (mec.radiacaoTempo > 0) {
+    texto('☢ Radiação: ' + formatarTempo(Math.ceil(mec.radiacaoTempo)), 28, yEsq + 150, 15, '#ff8a7a', 'left');
+  } else {
+    texto('☢ Bomba atômica: ' + pct(mec.atomicaChance) + '/ataque', 28, yEsq + 150, 15, '#ff9a6a', 'left');
+  }
 
   // topo direito: ajuda curta (some em tela estreita)
   if (!estreito) {
     painel(W - 290, 12, 212, 62);
-    texto('WASD · Mouse mirar · E bonk', W - 184, 32, 13.5, '#cbb98f');
+    texto('WASD · Mouse mirar · V skins', W - 184, 32, 13.5, '#cbb98f');
     texto('P/Esc pause · M ' + (mudo ? 'som desligado' : 'som ligado'), W - 184, 54, 13.5, '#9b8b74');
   }
 
@@ -2226,14 +2785,18 @@ function desenharHUD(tempo) {
     }
     elipse(x, y, t * 0.13, t * 0.13, '#fff0c8');
   });
-  desenharSlotSkill(cx0 + espaco * 3, cySkill, tam, 'Poção', 'Q', 0, 1, '#ff9aa6', (x, y, t) => {
+  desenharSlotSkill(cx0 + espaco * 3, cySkill, tam,
+    mec.radiacaoTempo > 0 ? 'Poção ☢' : 'Poção', 'Q',
+    mec.radiacaoTempo > 0 ? Math.ceil(mec.radiacaoTempo * 60) : 0, 3600,
+    mec.radiacaoTempo > 0 ? '#ff5a3c' : '#ff9aa6', (x, y, t) => {
     elipse(x, y + t * 0.10, t * 0.20, t * 0.22, '#c22e3d');
     elipse(x - t * 0.06, y + t * 0.02, t * 0.06, t * 0.09, 'rgba(255,255,255,0.6)');
     ctx.fillStyle = '#8a6a42'; ctx.fillRect(x - t * 0.07, y - t * 0.30, t * 0.14, t * 0.16);
   }, pocoes);
 
-  desenharSlotSkill(cx0 + espaco * 4, cySkill, tam, 'Bonk', 'E',
-    Math.round(mec.bonkCd * 60), Math.round(mec.bonkCdMax * 60), '#ffb02e', (x, y, t) => {
+  // bonk não é mais skill usável: slot passivo mostrando a chance atual
+  desenharSlotSkill(cx0 + espaco * 4, cySkill, tam, 'Bonk ' + pct(mec.bonkChance), 'AUTO',
+    0, 1, '#ffb02e', (x, y, t) => {
     ctx.save(); ctx.translate(x, y); ctx.rotate(0.7);
     linha(0, t * 0.34, 0, -t * 0.10, 4.6, '#7a4e28');
     ctx.fillStyle = '#4a4058'; ctx.strokeStyle = '#c9a44a'; ctx.lineWidth = 1.8;
@@ -2284,31 +2847,35 @@ function desenharTitulo(tempo) {
   linha(W / 2 - meiaLinha, yDiv, W / 2 - 26, yDiv, 2, '#c9a44a');
   linha(W / 2 + 26, yDiv, W / 2 + meiaLinha, yDiv, 2, '#c9a44a');
   poligono([[W / 2, yDiv - 12], [W / 2 + 11, yDiv], [W / 2, yDiv + 12], [W / 2 - 11, yDiv]], '#c22e3d');
-  texto('Sobreviva às ondas. O chefe desperta a cada cinco.', W / 2, yDiv + 34, clamp(W * 0.038, 12.5, 18), '#d8c9a3', 'center', 'italic');
+  texto(modoToque ? 'Sobreviva às ondas · chefe a cada 5' : 'Sobreviva às ondas. O chefe desperta a cada cinco.',
+    W / 2, yDiv + 34, clamp(W * 0.038, 12.5, 18), '#d8c9a3', 'center', 'italic');
 
   const linhas = modoToque ? [
     ['Joystick', 'mover · correr acelera'],
     ['ATACAR', 'segurar: mira automática'],
-    ['BONK', 'martelada em área'],
+    ['BONK automático', '30% por ataque · sobe com cartas'],
     ['DASH / NOVA', 'avanço · explosão de fogo'],
     ['POÇÃO', 'recupera vida'],
-    ['Botão PAUSE', 'pausar / continuar a luta'],
+    ['SKINS', 'baús e loja · botão no topo'],
+    ['☢ Atômica 2%', 'limpa a tela · -75% da sua vida'],
+    ['PAUSE', 'pausar / continuar a luta'],
     ['Gemas e ouro', 'coleta, cartas e loja']
   ] : [
     ['W A S D', 'mover · correr sem parar acelera'],
     ['Mouse', 'mirar · segurar p/ atacar (ou J)'],
-    ['E', 'BONK: martelada em área'],
-    ['Shift / botão direito', 'dash (encadeia na recarga)'],
-    ['Espaço / K', 'nova de fogo'],
+    ['BONK automático', '30% de chance por ataque · sobe com melhorias'],
+    ['Shift · Espaço', 'dash encadeado · nova de fogo'],
     ['Q', 'beber poção · M som'],
-    ['P / Esc', 'pausar / continuar'],
-    ['Armas automáticas', 'atiram sozinhas · gemas = nível']
+    ['P / Esc · V', 'pausar · skins do herói'],
+    ['☢ Bomba atômica', '2% por ataque: limpa a tela, -75% da vida, poção bloqueada 1 min'],
+    ['Baús e loja', 'skins colecionáveis · gemas = nível']
   ];
   const largPainel = Math.min(540, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = yDiv + 58;
   const tamLinha = modoToque ? clamp(W * 0.034, 11.5, 14) : clamp(W * 0.036, 11.5, 16);
-  painel(xPainel, yPainel, largPainel, linhas.length * 30 + 26);
+  const passoLinha = linhas.length > 7 ? 26 : 30;
+  painel(xPainel, yPainel, largPainel, linhas.length * passoLinha + 26);
   linhas.forEach((l, i) => {
-    const y = yPainel + 30 + i * 30;
+    const y = yPainel + 30 + i * passoLinha;
     texto(l[0], xPainel + largPainel * 0.36, y, tamLinha, '#ffd94d', 'right');
     texto(l[1], xPainel + largPainel * 0.395, y, tamLinha, '#e8dcc3', 'left', 'normal');
   });
@@ -2316,7 +2883,7 @@ function desenharTitulo(tempo) {
   if (!modoToque) {
     const pisca = 0.55 + 0.45 * Math.sin(tempo * 4);
     ctx.save(); ctx.globalAlpha = pisca;
-    texto('Clique ou pressione uma tecla para começar', W / 2, yPainel + linhas.length * 30 + 66, clamp(W * 0.048, 15, 20), '#fff3da');
+    texto('Clique ou pressione uma tecla para começar', W / 2, yPainel + linhas.length * passoLinha + 66, clamp(W * 0.048, 15, 20), '#fff3da');
     ctx.restore();
     texto('Simulação em WebAssembly, compilada da linguagem Blood', W / 2, H - 34, 13, '#8a7a5f', 'center', 'italic');
   }
@@ -2489,7 +3056,11 @@ function desenharCosmeticos() {
    - armas automáticas que disparam sozinhas no inimigo mais próximo
    - gemas de XP e moedas no chão, com ímã de coleta
    - escolha de 1 entre 3 cartas ao subir de nível (pausa o jogo)
-   - bonk pesado em área, com impacto e knockback forte
+   - skins colecionáveis de baús (elite/chefe/onda) e da loja
+   - bonk automático: 30% de chance por ataque (sobe com melhorias),
+     martelada pesada em área com impacto e knockback forte
+   - bomba atômica: 2% de chance por ataque; mata todos os monstros
+     da tela, tira 75% da vida atual e bloqueia poções por 1 minuto
    - corrida (sprint) e dash encadeado quando o dash normal recarrega
    - elite periódico que dropa baú; baú dá ouro, poção e uma carta
    - loja rápida entre ondas, comprando com o ouro coletado
@@ -2505,13 +3076,20 @@ const mec = {
   imaRaio: 2.6,         // raio do ímã de gemas/moedas
   velBonus: 0,          // bônus fracionário de velocidade
   orbes: 0,             // orbes orbitais (0..3)
-  bonkCdMax: 2.4, bonkCd: 0, bonkAnim: 0,
+  bonkChance: 0.30,     // chance de bonk automático por ataque
+  bonkChanceMax: 0.80,  // teto da chance com melhorias
+  bonkAnim: 0,
+  atomicaChance: 0.02,  // chance de bomba atômica por ataque
+  atomicaPendente: 0,   // segundos até detonar (aviso visual)
+  atomicaFlash: 0,      // clarão da explosão (1 -> 0)
+  radiacaoTempo: 0,     // segundos sem poder curar com poção
+  prevCdAtaque: 0, avisoPocaoEm: 0,
   autoCd: 0, autoIntervalo: 0.85,
   sprintTempo: 0, dashCadeiaCd: 0,
   regenAcum: 0, eliteTimer: 35, eliteSlot: -1, elitePos: null,
   pausado: false, filaCartas: 0, lojaPendente: false,
   prevNivel: 1, prevOnda: 1, prevEstado: 0, prevSlots: null,
-  dashAnterior: false, bonkAnterior: false
+  dashAnterior: false
 };
 const gemas = [];       // {x,y,valor,vx,vy,tempo}
 const moedas = [];      // {x,y,valor,vx,vy,tempo}
@@ -2523,12 +3101,16 @@ let hitstop = 0;        // congelamento curtinho no impacto do bonk
 function resetarMecanicas() {
   mec.danoMult = 1; mec.projeteis = 1; mec.areaMult = 1; mec.regen = 0;
   mec.imaRaio = 2.6; mec.velBonus = 0; mec.orbes = 0;
-  mec.bonkCdMax = 2.4; mec.bonkCd = 0; mec.bonkAnim = 0;
+  mec.bonkChance = 0.30; mec.bonkAnim = 0;
+  mec.atomicaPendente = 0; mec.atomicaFlash = 0; mec.radiacaoTempo = 0;
+  mec.prevCdAtaque = pronto ? ler(17) : 0; mec.avisoPocaoEm = 0;
+  avisoEspecial = null;
+  skinsAberto = false; overlaySkins.hidden = true;
   mec.autoCd = 0.4; mec.sprintTempo = 0; mec.dashCadeiaCd = 0;
   mec.regenAcum = 0; mec.eliteTimer = 35; mec.eliteSlot = -1; mec.elitePos = null;
   mec.autoIntervalo = 0.85;
   mec.filaCartas = 0; mec.lojaPendente = false; mec.pausado = false;
-  mec.prevSlots = null; mec.dashAnterior = false; mec.bonkAnterior = false;
+  mec.prevSlots = null; mec.dashAnterior = false;
   gemas.length = 0; moedas.length = 0; tirosAuto.length = 0; baus.length = 0;
   fecharOverlays();
   if (pronto) { mec.prevNivel = ler(5); mec.prevOnda = ler(2); mec.prevEstado = ler(1); }
@@ -2549,7 +3131,7 @@ function inimigosVivos() {
 /* Dano da camada extra. A simulação só processa a morte no golpe dela,
    então o golpe fatal daqui desativa o slot e credita abate/score;
    a gema de XP nasce na detecção de morte, igual aos outros abates. */
-function danificarInimigo(base, dano, dirX, dirY, knock) {
+function danificarInimigo(base, dano, dirX, dirY, knock, opcoes) {
   if (ler(base) !== 1) return;
   const x = ler(base + 2) / 100, y = ler(base + 3) / 100;
   const tipo = ler(base + 1);
@@ -2558,7 +3140,9 @@ function danificarInimigo(base, dano, dirX, dirY, knock) {
     escrever(base + 3, clamp(y + dirY * knock, -ARENA + 0.6, ARENA - 0.6) * 100);
   }
   const hpNovo = ler(base + 4) - Math.round(dano);
-  flutuantes.push({ x, y, valor: Math.round(dano), tipo: knock > 1 ? 1 : 4, vida: 0, vidaMax: 0.85 });
+  if (!opcoes || !opcoes.semNumero) {
+    flutuantes.push({ x, y, valor: Math.round(dano), tipo: knock > 1 ? 1 : 4, vida: 0, vidaMax: 0.85 });
+  }
   if (hpNovo <= 0) {
     escrever(base, 0);
     escrever(3, ler(3) + 1);                       // abates
@@ -2594,11 +3178,11 @@ function detectarMortes() {
       }
       if (i === mec.eliteSlot) {
         mec.eliteSlot = -1;
-        baus.push({ x: px, y: py, tempo: 0 });
+        baus.push({ x: px, y: py, tempo: 0, fonte: 'elite' });
         flutuantes.push({ x: px, y: py, valor: 'BAÚ!', tipo: 3, vida: 0, vidaMax: 1.4 });
         somNivel();
       }
-      if (tipoAntes === 5) baus.push({ x: px, y: py, tempo: 0 });   // chefe dropa baú
+      if (tipoAntes === 5) baus.push({ x: px, y: py, tempo: 0, fonte: 'chefe' });   // chefe dropa baú (skin garantida)
     }
     mec.prevSlots[i * 4] = ativo;
     mec.prevSlots[i * 4 + 1] = tipo;
@@ -2667,6 +3251,11 @@ function coletarItens(dt) {
       explosao(bau.x, bau.y, '#ffd94d', 46, 3.2, 3.4, 0.9);
       aneis.push({ x: bau.x, y: bau.y, r: 0.3, vida: 0, vidaMax: 0.7, cor: '255,217,77' });
       somNivel();
+      const dropSkin = tentarDropSkin(bau.fonte || 'onda');
+      if (dropSkin === 'completa') {
+        escrever(4, ler(4) + 40);
+        flutuantes.push({ x: bau.x, y: bau.y, valor: 'Skins completas +40 ouro', tipo: 3, vida: 0, vidaMax: 1.8 });
+      }
       mec.filaCartas++;            // baú também rende uma carta
     }
   }
@@ -2741,10 +3330,9 @@ function atualizarOrbes(dt) {
   }
 }
 
-/* ---- bonk pesado ---- */
+/* ---- bonk automático (proc por ataque, sem botão nem tecla) ---- */
 function executarBonk() {
-  if (mec.bonkCd > 0 || ler(1) !== 0) return;
-  mec.bonkCd = mec.bonkCdMax;
+  if (ler(1) !== 0) return false;
   mec.bonkAnim = 0.34;
   hitstop = 0.055;
   const p = posJogador();
@@ -2765,20 +3353,140 @@ function executarBonk() {
   explosao(p.x, p.y, '#8a7a5f', 26, 3.0, 3.0, 0.9);
   tom(120, 26, 0.5, 'sine', 0.6);
   ruido(0.4, 650, 0.45);
-  if (acertou) flutuantes.push({ x: p.x, y: p.y, valor: 'BONK', tipo: 1, vida: 0, vidaMax: 1.0 });
+  flutuantes.push({ x: p.x, y: p.y, valor: acertou ? 'BONK!' : 'BONK', tipo: 1, vida: 0, vidaMax: 1.0 });
+  return true;
 }
+
+/* ---- bomba atômica (2% por ataque) ----
+   Aviso visual de 1s, depois explode: mata todos os monstros da tela
+   (chefe e elite inclusos), tira 75% da vida ATUAL do jogador sem
+   matar (fica pelo menos 1 de vida) e a radiação bloqueia a cura
+   com poções por 1 minuto, com contador no HUD. Enquanto irradiado,
+   outra bomba não detona. */
+function inimigosNaTela() {
+  return inimigosVivos().filter(e => {
+    const p = paraTela(e.x, e.y, 0);
+    return p.x >= -40 && p.x <= W + 40 && p.y >= -70 && p.y <= H + 40;
+  });
+}
+function agendarBombaAtomica() {
+  if (ler(1) !== 0 || mec.atomicaPendente > 0 || mec.radiacaoTempo > 0) return false;
+  if (!inimigosNaTela().length) return false;   // sem monstro na tela, sem desperdício
+  mec.atomicaPendente = 1.0;
+  escrever(23, Math.max(ler(23), 55));
+  tom(880, 880, 0.16, 'square', 0.16);
+  tom(880, 880, 0.16, 'square', 0.16, 0.24);
+  tom(1174, 1174, 0.22, 'square', 0.18, 0.48);
+  return true;
+}
+function detonarBombaAtomica(forcar) {
+  if (ler(1) !== 0) { mec.atomicaPendente = 0; return false; }
+  const alvos = inimigosNaTela();
+  if (!alvos.length && !forcar) return false;
+  mec.atomicaPendente = 0;
+  mec.atomicaFlash = 1;
+  hitstop = 0.14;
+  const p = posJogador();
+
+  // 75% da vida atual, mas o Warlord fica vivo com pelo menos 1
+  const hpAntes = Math.max(1, ler(8));
+  const danoJogador = Math.min(hpAntes - 1, Math.floor(hpAntes * 0.75));
+  if (danoJogador > 0) escrever(8, hpAntes - danoJogador);
+  mec.radiacaoTempo = 60;
+
+  for (const e of alvos) {
+    const dx = e.x - p.x, dy = e.y - p.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    danificarInimigo(e.base, 999999, dx / dist, dy / dist, 3.2, { semNumero: true });
+  }
+  escrever(23, 100);   // shake máximo
+  escrever(24, 100);   // flash da simulação
+  aneis.push({ x: p.x, y: p.y, r: 0.4, vida: 0, vidaMax: 1.15, cor: '255,140,60' });
+  aneis.push({ x: p.x, y: p.y, r: 1.6, vida: 0, vidaMax: 1.35, cor: '255,220,150' });
+  aneis.push({ x: p.x, y: p.y, r: 3.2, vida: 0, vidaMax: 1.55, cor: '255,90,60' });
+  explosao(p.x, p.y, '#fff3da', 90, 7.5, 4.4, 1.1);
+  explosao(p.x, p.y, '#ff8c42', 80, 5.5, 4.0, 1.3);
+  explosao(p.x, p.y, '#8a7a5f', 60, 3.6, 3.6, 1.6);
+  explosao(p.x, p.y, '#7ee787', 36, 2.6, 3.0, 1.8);
+  flutuantes.push({ x: p.x, y: p.y, valor: '☢ -' + danoJogador + ' de vida', tipo: 1, vida: 0, vidaMax: 1.8 });
+  mostrarAviso('☢ BOMBA ATÔMICA DETONOU!',
+    alvos.length + (alvos.length === 1 ? ' monstro caiu' : ' monstros caíram') +
+      ' · você perdeu 75% da vida',
+    '#ff8c42', 4.6,
+    'Radiação: poções bloqueadas por 1:00 (contador no HUD)');
+  tom(90, 18, 1.5, 'sine', 0.85);
+  ruido(1.3, 420, 0.7);
+  ruido(0.7, 1600, 0.3, 0.05);
+  return true;
+}
+function atualizarAtomica(dt) {
+  if (mec.atomicaFlash > 0) mec.atomicaFlash = Math.max(0, mec.atomicaFlash - dt * 1.35);
+  if (mec.atomicaPendente > 0) {
+    mec.atomicaPendente -= dt;
+    if (mec.atomicaPendente <= 0) detonarBombaAtomica(true);
+  }
+  if (mec.radiacaoTempo > 0) {
+    mec.radiacaoTempo -= dt;
+    if (mec.radiacaoTempo <= 0) {
+      mec.radiacaoTempo = 0;
+      mostrarAviso('Poções liberadas!',
+        'A radiação passou: Q ou o botão POÇÃO voltou a curar', '#7ee787', 3.6);
+      somPocao();
+      const p = posJogador();
+      explosao(p.x, p.y, '#7ee787', 30, 2.2, 3, 0.9);
+      flutuantes.push({ x: p.x, y: p.y, valor: 'POÇÃO OK', tipo: 2, vida: 0, vidaMax: 1.4 });
+    }
+  }
+}
+function avisoPocaoBloqueada() {
+  const agora = performance.now();
+  if (agora - mec.avisoPocaoEm < 1100) return;
+  mec.avisoPocaoEm = agora;
+  mostrarAviso('☢ Poção bloqueada pela radiação',
+    'Faltam ' + Math.ceil(mec.radiacaoTempo) + 's para poder curar com poção',
+    '#ff9aa6', 1.7);
+  tom(200, 90, 0.18, 'square', 0.15);
+}
+/* Sorteio a cada ataque principal: primeiro a bomba (2%), senão o
+   bonk automático (30% base, sobe com cartas e loja). */
+function rolarEspeciaisDoAtaque(forcar) {
+  if (ler(1) !== 0 || mec.atomicaPendente > 0) return false;
+  if (forcar === 'atomica') return agendarBombaAtomica();
+  if (forcar === 'bonk') return executarBonk();
+  if (mec.radiacaoTempo <= 0 && Math.random() < mec.atomicaChance && inimigosNaTela().length) {
+    return agendarBombaAtomica();
+  }
+  if (Math.random() < mec.bonkChance) return executarBonk();
+  return false;
+}
+
 
 /* ---- cartas de melhoria ---- */
 const CARTAS = [
   { id: 'dano', icone: '🗡️', nome: 'Fúria do Warlord', desc: '+20% de dano nas armas automáticas e no bonk.', aplicar() { mec.danoMult *= 1.20; } },
   { id: 'projetil', icone: '🏹', nome: 'Chuva de Setas', desc: '+1 projétil por disparo da arma automática.', aplicar() { mec.projeteis++; } },
   { id: 'velocidade', icone: '🥾', nome: 'Botas de Pedra', desc: '+12% de velocidade de movimento.', aplicar() { mec.velBonus += 0.12; } },
-  { id: 'area', icone: '💥', nome: 'Impacto Sísmico', desc: '+28% de área do bonk.', aplicar() { mec.areaMult *= 1.28; } },
+  { id: 'area', icone: '💥', nome: 'Impacto Sísmico',
+    desc() { return '+28% de área do bonk automático (agora x' + mec.areaMult.toFixed(2) + ').'; },
+    aplicar() { mec.areaMult *= 1.28; } },
   { id: 'regen', icone: '❤️', nome: 'Sangue que Volta', desc: 'Regenera +0,9 de vida por segundo.', aplicar() { mec.regen += 0.9; } },
   { id: 'ima', icone: '🧲', nome: 'Ímã de Essência', desc: '+65% de raio para puxar gemas e moedas.', aplicar() { mec.imaRaio *= 1.65; } },
   { id: 'orbe', icone: '🔮', nome: 'Orbe Orbital', desc: 'Um orbe gira ao seu redor ferindo quem encostar. (máx. 3)',
     disponivel() { return mec.orbes < 3; }, aplicar() { mec.orbes++; } },
-  { id: 'bonk', icone: '🔨', nome: 'Martelo Leve', desc: 'Bonk recarrega 28% mais rápido.', aplicar() { mec.bonkCdMax = Math.max(0.8, mec.bonkCdMax * 0.72); } },
+  { id: 'bonk', icone: '🔨', nome: 'Martelo da Sorte',
+    desc() {
+      return '+8% de chance de bonk automático por ataque (' + pct(mec.bonkChance) +
+        ' → ' + pct(Math.min(mec.bonkChanceMax, mec.bonkChance + 0.08)) + ').';
+    },
+    disponivel() { return mec.bonkChance < mec.bonkChanceMax; },
+    aplicar() { mec.bonkChance = Math.min(mec.bonkChanceMax, mec.bonkChance + 0.08); } },
+  { id: 'bonk2', icone: '🎲', nome: 'Destino Pesado',
+    desc() {
+      return '+12% de chance de bonk automático por ataque (' + pct(mec.bonkChance) +
+        ' → ' + pct(Math.min(mec.bonkChanceMax, mec.bonkChance + 0.12)) + ').';
+    },
+    disponivel() { return mec.bonkChance < mec.bonkChanceMax; },
+    aplicar() { mec.bonkChance = Math.min(mec.bonkChanceMax, mec.bonkChance + 0.12); } },
   { id: 'vida', icone: '🛡️', nome: 'Pele de Pedra', desc: '+30 de vida máxima e cura 30 agora.',
     aplicar() { escrever(9, ler(9) + 30); escrever(8, Math.min(ler(9), ler(8) + 30)); } },
   { id: 'cadencia', icone: '⚡', nome: 'Reflexo Bélico', desc: 'Arma automática dispara 22% mais rápido.',
@@ -2809,11 +3517,32 @@ const ITENS_LOJA = [
     comprar() { mec.regen += 0.6; } },
   { id: 'velocidade', icone: '🥾', nome: 'Passos Leves', desc: '+10% de velocidade.', preco: 36,
     comprar() { mec.velBonus += 0.10; } },
-  { id: 'bonk', icone: '🔨', nome: 'Cabo de Carvalho', desc: 'Bonk recarrega 20% mais rápido.', preco: 40,
-    comprar() { mec.bonkCdMax = Math.max(0.8, mec.bonkCdMax * 0.8); } }
+  { id: 'bonk', icone: '🔨', nome: 'Cabo da Sorte', preco: 45,
+    desc() {
+      return '+6% de chance de bonk automático (' + pct(mec.bonkChance) +
+        ' → ' + pct(Math.min(mec.bonkChanceMax, mec.bonkChance + 0.06)) + ').';
+    },
+    disponivel() { return mec.bonkChance < mec.bonkChanceMax; },
+    comprar() { mec.bonkChance = Math.min(mec.bonkChanceMax, mec.bonkChance + 0.06); } }
 ];
 let lojaAtual = [];
-function precoLoja(item) { return Math.round(item.preco * (1 + (ler(2) - 1) * 0.09)); }
+function precoLoja(item) {
+  if (item.skinId) return item.preco;   // skin tem preço fixo, sem escala de onda
+  return Math.round(item.preco * (1 + (ler(2) - 1) * 0.09));
+}
+/* Uma skin bloqueada sempre aparece na loja (a mais barata primeiro). */
+function ofertaSkinLoja() {
+  const bloqueadas = SKINS.filter(sk => !skinsDesbloqueadas.has(sk.id))
+    .sort((a, b) => a.preco - b.preco);
+  if (!bloqueadas.length) return null;
+  const skin = bloqueadas[0];
+  return {
+    id: 'skin-' + skin.id, icone: '✦', nome: 'Skin: ' + skin.nome, preco: skin.preco,
+    skinId: skin.id,
+    desc: skin.raridade + ' · desbloqueia e equipa na hora. Veja todas no botão SKINS (V).',
+    comprar() { desbloquearSkin(skin.id, 'loja', true); }
+  };
+}
 
 /* ---- overlays (cartas / loja) ---- */
 const overlayEscolha = document.getElementById('overlay-escolha');
@@ -2836,7 +3565,7 @@ function abrirEscolhaCartas() {
     btn.type = 'button'; btn.className = 'carta';
     btn.innerHTML = '<span class="carta-icone">' + carta.icone + '</span>' +
       '<span class="carta-nome">' + carta.nome + '</span>' +
-      '<span class="carta-desc">' + carta.desc + '</span>' +
+      '<span class="carta-desc">' + (typeof carta.desc === 'function' ? carta.desc() : carta.desc) + '</span>' +
       '<span class="carta-tecla">tecla ' + (i + 1) + '</span>';
     btn.addEventListener('click', () => escolherCarta(i));
     caixa.appendChild(btn);
@@ -2857,8 +3586,10 @@ function escolherCarta(i) {
   processarFila();
 }
 function abrirLoja() {
-  const pool = ITENS_LOJA.slice();
+  const pool = ITENS_LOJA.filter(item => !item.disponivel || item.disponivel());
   lojaAtual = [];
+  const ofertaSkin = ofertaSkinLoja();
+  if (ofertaSkin) lojaAtual.push({ item: ofertaSkin, vendido: false });
   while (lojaAtual.length < 3 && pool.length) {
     lojaAtual.push({ item: pool.splice(Math.floor(Math.random() * pool.length), 1)[0], vendido: false });
   }
@@ -2879,7 +3610,7 @@ function desenharLoja() {
     btn.className = 'carta' + (oferta.vendido ? ' vendido' : (ler(4) < preco ? ' sem-ouro' : ''));
     btn.innerHTML = '<span class="carta-icone">' + oferta.item.icone + '</span>' +
       '<span class="carta-nome">' + oferta.item.nome + '</span>' +
-      '<span class="carta-desc">' + oferta.item.desc + '</span>' +
+      '<span class="carta-desc">' + (typeof oferta.item.desc === 'function' ? oferta.item.desc() : oferta.item.desc) + '</span>' +
       '<span class="carta-preco">' + (oferta.vendido ? 'COMPRADO' : '● ' + preco + ' de ouro') + '</span>' +
       '<span class="carta-tecla">tecla ' + (i + 1) + '</span>';
     btn.addEventListener('click', () => comprarItem(i));
@@ -2896,6 +3627,11 @@ function comprarItem(i) {
   oferta.vendido = true;
   somPickup();
   desenharLoja();
+  if (oferta.item.skinId) {
+    const skin = SKINS.find(sk => sk.id === oferta.item.skinId);
+    document.getElementById('loja-sub').textContent =
+      '✦ Nova skin equipada: ' + skin.nome + ' (' + skin.raridade + ') · seu ouro: ' + ler(4);
+  }
 }
 function fecharLoja() {
   if (overlayLoja.hidden) return;
@@ -2906,6 +3642,7 @@ function fecharLoja() {
 document.getElementById('btn-loja-continuar').addEventListener('click', fecharLoja);
 function processarFila() {
   if (ler(1) === 1) { mec.pausado = false; fecharOverlays(); encerrarPauseUsuario(); return; }
+  if (skinsAberto) { mec.pausado = true; return; }   // tela de skins congela a luta
   if (pausadoUsuario) { mec.pausado = true; return; }   // cartas/loja só abrem depois de retomar
   if (mec.filaCartas > 0) { abrirEscolhaCartas(); return; }
   if (mec.lojaPendente) { mec.lojaPendente = false; abrirLoja(); return; }
@@ -2927,7 +3664,7 @@ window.addEventListener('keydown', (ev) => {
 
 /* ---- pause do jogador (P / Esc / botão no HUD) ----
    Congela de verdade: sem ticks da simulação, sem atualizar mecânicas
-   (armas automáticas, bonk, coleta, elite, regeneração), sem cosméticos
+   (armas automáticas, bonk automático, bomba, coleta, elite), sem cosméticos
    e com o relógio visual parado. Cartas e loja já pausavam via
    mec.pausado; o pause do jogador entra na mesma trava, sem empilhar
    por cima delas. */
@@ -2937,7 +3674,7 @@ let pausadoUsuario = false;
 
 function podePausar() {
   return pronto && comecou && !aberturaAtiva && ler(1) === 0 &&
-    overlayEscolha.hidden && overlayLoja.hidden;
+    overlayEscolha.hidden && overlayLoja.hidden && overlaySkins.hidden;
 }
 function atualizarBotaoPause() {
   btnPause.setAttribute('aria-label', pausadoUsuario ? 'Continuar o jogo' : 'Pausar o jogo');
@@ -3001,7 +3738,7 @@ function reiniciarJogo(voltarAoTitulo) {
   mouse.esquerdo = false; mouse.direito = false;
   toque.ataque = false;
   toque.dashPendente = toque.novaPendente = toque.pocaoPendente = false;
-  toque.bonkPendente = toque.renascerPendente = false;
+  toque.renascerPendente = false;
   soltarJoystick();
   cam.x = ler(13) / 100; cam.y = ler(14) / 100;
   tirarFoto();
@@ -3039,7 +3776,7 @@ window.addEventListener('keydown', (ev) => {
   if (ev.repeat) return;
   if (ev.code !== 'KeyP' && ev.code !== 'Escape') return;
   if (aberturaAtiva) return;   // a tecla só dispensa a logo do Covil
-  if (!overlayEscolha.hidden || !overlayLoja.hidden) return;   // cartas/loja mandam no Esc
+  if (!overlayEscolha.hidden || !overlayLoja.hidden || !overlaySkins.hidden) return;   // cartas/loja/skins mandam no Esc
   if (pausadoUsuario || podePausar()) {
     ev.preventDefault();
     alternarPause();
@@ -3105,7 +3842,7 @@ function atualizarMecanicas(dt) {
     mec.lojaPendente = true;
     if (ler(2) % 3 === 0) {
       const p = posJogador();
-      baus.push({ x: clamp(p.x + 4, -ARENA + 2, ARENA - 2), y: clamp(p.y - 3, -ARENA + 2, ARENA - 2), tempo: 0 });
+      baus.push({ x: clamp(p.x + 4, -ARENA + 2, ARENA - 2), y: clamp(p.y - 3, -ARENA + 2, ARENA - 2), tempo: 0, fonte: 'onda' });
     }
   }
   if (!mec.pausado && (mec.filaCartas > 0 || mec.lojaPendente)) processarFila();
@@ -3131,13 +3868,15 @@ function atualizarMecanicas(dt) {
   coletarItens(dt);
   atualizarElite(dt);
 
-  // bonk: tecla E/F ou botão mobile
-  mec.bonkCd = Math.max(0, mec.bonkCd - dt);
+  // bomba atômica pendente e radiação (poções bloqueadas)
+  atualizarAtomica(dt);
   mec.bonkAnim = Math.max(0, mec.bonkAnim - dt);
-  const bonkTecla = teclas.has('KeyE') || teclas.has('KeyF');
-  if ((bonkTecla && !mec.bonkAnterior) || toque.bonkPendente) executarBonk();
-  mec.bonkAnterior = bonkTecla;
-  toque.bonkPendente = false;
+
+  // bonk automático e bomba: sorteio a cada ataque principal.
+  // Ataque novo = cd_ataque saltou para cima desde o frame anterior.
+  const cdAtaque = ler(17);
+  if (cdAtaque > mec.prevCdAtaque + 2) rolarEspeciaisDoAtaque();
+  mec.prevCdAtaque = cdAtaque;
 
   // sprint: correr sem parar acelera; dash encadeado cobre a recarga
   const dir = direcaoMovimento(ultimoBits);
@@ -3259,8 +3998,69 @@ function desenharMecanicas(tempo) {
   }
 }
 
-window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP, resetarMecanicas, ler, escrever, posJogador, pausarJogo, retomarJogo, alternarPause, reiniciarJogo, get pausadoUsuario() { return pausadoUsuario; }, get comecou() { return comecou; } };
+window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP, resetarMecanicas, ler, escrever, posJogador, pausarJogo, retomarJogo, alternarPause, reiniciarJogo,
+  SKINS, skinsDesbloqueadas, equiparSkin, desbloquearSkin, tentarDropSkin, abrirSkins, fecharSkins,
+  rolarEspeciaisDoAtaque, agendarBombaAtomica, detonarBombaAtomica, inimigosNaTela, CARTAS, ITENS_LOJA, abrirLoja,
+  get skinAtualId() { return skinAtualId; },
+  get pausadoUsuario() { return pausadoUsuario; }, get comecou() { return comecou; } };
 
+
+/* Avisos grandes: skin nova, bomba atômica, radiação e poção liberada. */
+function desenharAvisosEspeciais(tempo) {
+  // clarão da explosão atômica
+  if (mec.atomicaFlash > 0.01) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,240,215,' + (mec.atomicaFlash * 0.62).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,140,60,' + (mec.atomicaFlash * 0.30).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  // aviso visual antes de detonar: borda vermelha pulsando + contagem
+  if (mec.atomicaPendente > 0) {
+    const pulso = 0.55 + 0.45 * Math.sin(tempo * 18);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,60,40,' + pulso.toFixed(3) + ')';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, W - 10, H - 10);
+    ctx.restore();
+    const larg = Math.min(560, W - 24);
+    const y = modoToque ? 158 : 82;
+    painel(W / 2 - larg / 2, y, larg, 62);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,90,60,' + pulso.toFixed(3) + ')';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(W / 2 - larg / 2, y, larg, 62, 8); ctx.stroke();
+    ctx.restore();
+    texto('☢ BOMBA ATÔMICA EM ' + mec.atomicaPendente.toFixed(1) + 's',
+      W / 2, y + 22, clamp(W * 0.052, 19, 27), '#ff8a6a');
+    texto('Vai limpar os monstros da tela e tirar 75% da sua vida',
+      W / 2, y + 45, clamp(W * 0.036, 12.5, 15.5), '#ffd9c9', 'center', 'normal');
+    return;   // o aviso da bomba manda na tela nesse segundo
+  }
+  if (!avisoEspecial) return;
+  const agora = performance.now();
+  if (agora >= avisoEspecial.ate) { avisoEspecial = null; return; }
+  const restante = avisoEspecial.ate - agora;
+  const entrada = clamp((agora - avisoEspecial.inicio) / 220, 0, 1);
+  const saida = clamp(restante / 450, 0, 1);
+  const alpha = Math.min(entrada, saida);
+  const larg = Math.min(640, W - 24);
+  const alt = avisoEspecial.sub2 ? 84 : 64;
+  const y = (modoToque ? 158 : 82) + (1 - entrada) * -14;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  painel(W / 2 - larg / 2, y, larg, alt);
+  ctx.strokeStyle = avisoEspecial.cor;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(W / 2 - larg / 2, y, larg, alt, 8); ctx.stroke();
+  texto(avisoEspecial.titulo, W / 2, y + 23, clamp(W * 0.05, 18, 26), avisoEspecial.cor);
+  texto(avisoEspecial.sub, W / 2, y + 47, clamp(W * 0.037, 12.5, 16), '#f2e4c8', 'center', 'normal');
+  if (avisoEspecial.sub2) {
+    texto(avisoEspecial.sub2, W / 2, y + 68, clamp(W * 0.034, 12, 15), '#d8c9a3', 'center', 'italic');
+  }
+  ctx.restore();
+}
 
 /* ---------------- Render principal ---------------- */
 function renderizar(alpha, tempo) {
@@ -3380,6 +4180,7 @@ function renderizar(alpha, tempo) {
   if (comecou) desenharHUD(tempo);
   if (ler(1) === 1) desenharMorte(tempo);
   if (!comecou) desenharTitulo(tempo);
+  desenharAvisosEspeciais(tempo);
 
   // mira do mouse
   if (mouse.dentro && comecou && ler(1) === 0) {
