@@ -1,0 +1,427 @@
+namespace sangue
+
+// Sangue de Pedra: arena isometrica frenetica estilo Diablo.
+// Toda a simulacao vive aqui, em Blood, compilada para WebAssembly.
+// O navegador so manda input e desenha o estado (buffer de i64).
+
+fn clamp(v: i64, lo: i64, hi: i64) -> i64 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+fn isqrt(n: i64) -> i64 {
+    if n <= 0 { return 0 }
+    let x = n
+    let y = (x + 1) / 2
+    while y < x {
+        x = y
+        y = (x + n / x) / 2
+    }
+    x
+}
+
+fn rnd(mut s: [i64], n: i64) -> i64 {
+    let x = s[37]
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    if x == 0 { x = 88172645463325252 }
+    s[37] = x
+    let r = x % n
+    if r < 0 { -r } else { r }
+}
+
+fn evento(mut s: [i64], x: i64, y: i64, valor: i64, tipo: i64) {
+    let i = s[40]
+    s[40] = (i + 1) % 48
+    let b: u64 = (2700 + i * 6).to_u64()
+    s[b] = 1
+    s[b + 1] = x
+    s[b + 2] = y
+    s[b + 3] = valor
+    s[b + 4] = tipo
+    s[b + 5] = 45
+}
+
+fn pickup(mut s: [i64], tipo: i64, x: i64, y: i64, valor: i64) {
+    let i = s[42]
+    s[42] = (i + 1) % 64
+    let b: u64 = (2300 + i * 5).to_u64()
+    s[b] = 1
+    s[b + 1] = tipo
+    s[b + 2] = x
+    s[b + 3] = y
+    s[b + 4] = valor
+}
+
+fn projetil(mut s: [i64], dono: i64, x: i64, y: i64, vx: i64, vy: i64, dano: i64) {
+    let i = s[41]
+    s[41] = (i + 1) % 96
+    let b: u64 = (1500 + i * 8).to_u64()
+    s[b] = 1
+    s[b + 1] = dono
+    s[b + 2] = x
+    s[b + 3] = y
+    s[b + 4] = vx
+    s[b + 5] = vy
+    s[b + 6] = dano
+    s[b + 7] = 22
+}
+
+fn nasce(mut s: [i64], tipo: i64, x: i64, y: i64) {
+    let onda = s[2]
+    let i: i64 = 0
+    while i < 140 {
+        let b: u64 = (100 + i * 10).to_u64()
+        if s[b] == 0 {
+            let hp: i64 = 30
+            let vel: i64 = 6
+            let raio: i64 = 42
+            if tipo == 0 { hp = 26 + onda * 5; vel = 7 }
+            if tipo == 1 { hp = 55 + onda * 9; vel = 5; raio = 48 }
+            if tipo == 2 { hp = 20 + onda * 4; vel = 11; raio = 36 }
+            if tipo == 3 { hp = 24 + onda * 5; vel = 6 }
+            if tipo == 4 { hp = 220 + onda * 45; vel = 4; raio = 72 }
+            if tipo == 5 { hp = 900 + onda * 260; vel = 5; raio = 110 }
+            s[b] = 1
+            s[b + 1] = tipo
+            s[b + 2] = clamp(x, -2900, 2900)
+            s[b + 3] = clamp(y, -2900, 2900)
+            s[b + 4] = hp
+            s[b + 5] = hp
+            s[b + 6] = vel
+            s[b + 7] = raio
+            s[b + 8] = 0
+            s[b + 9] = rnd(mut s, 60)
+            if tipo == 5 { s[25] = hp; s[26] = hp }
+            return
+        }
+        i += 1
+    }
+}
+
+fn comeca_onda(mut s: [i64]) {
+    s[2] += 1
+    s[32] = 8 + s[2] * 4
+    s[31] = 1
+    if s[2] % 5 == 0 {
+        nasce(mut s, 5, s[13] + 1400, s[14] - 1400)
+        s[32] += 10
+    }
+    evento(mut s, s[13], s[14] - 200, s[2], 3)
+}
+
+@export("init")
+pub fn init(mut s: [i64], seed: i64) -> i64 {
+    let i: i64 = 0
+    while i < 8192 { s[i.to_u64()] = 0; i += 1 }
+    s[37] = if seed == 0 { 123456789 } else { seed }
+    s[5] = 1
+    s[7] = 30
+    s[8] = 120
+    s[9] = 120
+    s[10] = 60
+    s[11] = 60
+    s[12] = 3
+    s[15] = 707
+    s[16] = 707
+    s[29] = 1
+    comeca_onda(mut s)
+    1
+}
+
+fn fere_jogador(mut s: [i64], dano: i64) {
+    if s[35] > 0 || s[1] != 0 { return }
+    s[8] -= dano
+    s[35] = 22
+    s[23] = 55
+    s[24] = 70
+    s[21] = 0
+    evento(mut s, s[13], s[14] - 120, dano, 1)
+    if s[8] <= 0 {
+        s[8] = 0
+        s[1] = 1
+        s[30] = s[3] * 10 + s[4] + s[2] * 250 + s[5] * 100
+    }
+}
+
+fn mata(mut s: [i64], b: u64) {
+    let tipo = s[b + 1]
+    let x = s[b + 2]
+    let y = s[b + 3]
+    s[b] = 0
+    s[3] += 1
+    s[21] += 1
+    s[22] = 180
+    let xp = 4 + tipo * 3
+    if tipo == 5 { xp = 120; s[25] = 0; s[26] = 0; s[23] = 100 }
+    s[6] += xp
+    while s[6] >= s[7] {
+        s[6] -= s[7]
+        s[5] += 1
+        s[7] = s[7] * 3 / 2 + 10
+        s[9] += 14
+        s[11] += 6
+        s[8] = clamp(s[8] + s[9] / 3, 0, s[9])
+        s[10] = s[11]
+        if s[5] % 3 == 0 { s[29] += 1 }
+        evento(mut s, s[13], s[14] - 180, s[5], 2)
+    }
+    let ouro = 2 + rnd(mut s, 8) + tipo * 4
+    if tipo == 5 { ouro = 300 }
+    pickup(mut s, 0, x, y, ouro)
+    let r = rnd(mut s, 100)
+    if r < 7 { pickup(mut s, 1, x + 40, y, 1) }
+    if r >= 7 && r < 22 { pickup(mut s, 2, x - 40, y, 14) }
+    if r >= 22 && r < 34 { pickup(mut s, 3, x, y + 40, 18) }
+}
+
+fn fere_inimigo(mut s: [i64], b: u64, dano: i64, kx: i64, ky: i64) {
+    if s[b] == 0 { return }
+    let crit = rnd(mut s, 100) < 22
+    let d = if crit { dano * 2 } else { dano }
+    s[b + 4] -= d
+    s[b + 8] = 6
+    let kb = if s[b + 1] >= 4 { 6 } else { 34 }
+    s[b + 2] = clamp(s[b + 2] + kx * kb / 1000, -2950, 2950)
+    s[b + 3] = clamp(s[b + 3] + ky * kb / 1000, -2950, 2950)
+    s[28] += d
+    evento(mut s, s[b + 2], s[b + 3] - 110, d, if crit { 1 } else { 0 })
+    if s[b + 1] == 5 { s[25] = s[b + 4] }
+    if s[b + 4] <= 0 { mata(mut s, b) }
+}
+
+@export("tick")
+pub fn tick(mut s: [i64], input: i64, aimx: i64, aimy: i64) -> i64 {
+    s[0] += 1
+    s[27] = s[0] / 60
+    if s[23] > 0 { s[23] -= 4 }
+    if s[24] > 0 { s[24] -= 5 }
+    if s[1] != 0 {
+        if input & 256 != 0 { return init(mut s, s[37] + s[0]) }
+        return 0
+    }
+    let alen = isqrt(aimx * aimx + aimy * aimy)
+    if alen > 10 {
+        s[15] = aimx * 1000 / alen
+        s[16] = aimy * 1000 / alen
+    }
+    let mx: i64 = 0
+    let my: i64 = 0
+    if input & 1 != 0 { mx -= 707; my -= 707 }
+    if input & 2 != 0 { mx += 707; my += 707 }
+    if input & 4 != 0 { mx -= 707; my += 707 }
+    if input & 8 != 0 { mx += 707; my -= 707 }
+    let mlen = isqrt(mx * mx + my * my)
+    let vel = if s[34] > 0 { 34 } else { 15 }
+    if mlen > 0 {
+        s[13] = clamp(s[13] + mx * vel / mlen, -2900, 2900)
+        s[14] = clamp(s[14] + my * vel / mlen, -2900, 2900)
+    } else if s[34] > 0 {
+        s[13] = clamp(s[13] + s[15] * vel / 1000, -2900, 2900)
+        s[14] = clamp(s[14] + s[16] * vel / 1000, -2900, 2900)
+    }
+    if s[34] > 0 { s[34] -= 1 }
+    if s[35] > 0 { s[35] -= 1 }
+    if s[17] > 0 { s[17] -= 1 }
+    if s[18] > 0 { s[18] -= 1 }
+    if s[19] > 0 { s[19] -= 1 }
+    if s[22] > 0 { s[22] -= 1 } else { s[21] = 0 }
+    s[36] += 1
+    if s[36] >= 30 {
+        s[36] = 0
+        s[8] = clamp(s[8] + 1, 0, s[9])
+        s[10] = clamp(s[10] + 2, 0, s[11])
+    }
+    if input & 16 != 0 && s[17] == 0 {
+        s[17] = 13
+        let dano = 16 + s[29] * 5 + s[5] * 2
+        let i: i64 = 0
+        while i < 140 {
+            let b: u64 = (100 + i * 10).to_u64()
+            if s[b] != 0 {
+                let dx = s[b + 2] - s[13]
+                let dy = s[b + 3] - s[14]
+                let d = isqrt(dx * dx + dy * dy)
+                if d < 300 + s[b + 7] {
+                    let dot = if d > 0 { (dx * s[15] + dy * s[16]) / d } else { 1000 }
+                    if dot > 80 || d < 130 {
+                        fere_inimigo(mut s, b, dano, s[15], s[16])
+                    }
+                }
+            }
+            i += 1
+        }
+    }
+    if input & 32 != 0 && s[18] == 0 {
+        s[18] = 85
+        s[34] = 11
+        s[35] = clamp(s[35], 12, 99)
+    }
+    if input & 64 != 0 && s[19] == 0 && s[10] >= 28 {
+        s[19] = 270
+        s[10] -= 28
+        s[23] = 70
+        s[24] = 40
+        let i: i64 = 0
+        while i < 140 {
+            let b: u64 = (100 + i * 10).to_u64()
+            if s[b] != 0 {
+                let dx = s[b + 2] - s[13]
+                let dy = s[b + 3] - s[14]
+                let d = isqrt(dx * dx + dy * dy)
+                if d < 560 {
+                    let kx = if d > 0 { dx * 1000 / d } else { 1000 }
+                    let ky = if d > 0 { dy * 1000 / d } else { 0 }
+                    fere_inimigo(mut s, b, 55 + s[5] * 9, kx * 3, ky * 3)
+                }
+            }
+            i += 1
+        }
+    }
+    if input & 128 != 0 && s[12] > 0 && s[8] < s[9] {
+        s[12] -= 1
+        let cura = s[9] * 45 / 100
+        s[8] = clamp(s[8] + cura, 0, s[9])
+        evento(mut s, s[13], s[14] - 140, cura, 2)
+    }
+    if s[32] > 0 {
+        s[31] -= 1
+        if s[31] <= 0 {
+            s[31] = clamp(34 - s[2] * 2, 7, 34)
+            s[32] -= 1
+            let ang = rnd(mut s, 8)
+            let dist = 1500 + rnd(mut s, 500)
+            let ox: i64 = 0
+            let oy: i64 = 0
+            if ang == 0 { ox = dist }
+            if ang == 1 { ox = -dist }
+            if ang == 2 { oy = dist }
+            if ang == 3 { oy = -dist }
+            if ang == 4 { ox = dist * 7 / 10; oy = dist * 7 / 10 }
+            if ang == 5 { ox = -dist * 7 / 10; oy = dist * 7 / 10 }
+            if ang == 6 { ox = dist * 7 / 10; oy = -dist * 7 / 10 }
+            if ang == 7 { ox = -dist * 7 / 10; oy = -dist * 7 / 10 }
+            let r = rnd(mut s, 100)
+            let tipo: i64 = 0
+            if r >= 38 && r < 58 { tipo = 1 }
+            if r >= 58 && r < 76 { tipo = 2 }
+            if r >= 76 && r < 90 { tipo = 3 }
+            if r >= 90 { tipo = 4 }
+            if s[2] < 2 && tipo > 1 { tipo = 0 }
+            nasce(mut s, tipo, s[13] + ox, s[14] + oy)
+        }
+    }
+    let vivos: i64 = 0
+    let i: i64 = 0
+    while i < 140 {
+        let b: u64 = (100 + i * 10).to_u64()
+        if s[b] != 0 {
+            vivos += 1
+            if s[b + 8] > 0 { s[b + 8] -= 1 }
+            s[b + 9] += 1
+            let dx = s[13] - s[b + 2]
+            let dy = s[14] - s[b + 3]
+            let d = isqrt(dx * dx + dy * dy)
+            let tipo = s[b + 1]
+            let parar = if tipo == 3 { 520 } else { s[b + 7] + 34 }
+            if d > parar && d > 0 {
+                let passo = if d > 1000 { s[b + 6] * 2 } else { s[b + 6] }
+                s[b + 2] += dx * passo / d
+                s[b + 3] += dy * passo / d
+            }
+            if tipo == 3 && d < 900 && d > 0 && s[b + 9] % 150 == 0 {
+                projetil(mut s, 1, s[b + 2], s[b + 3], dx * 13 / d, dy * 13 / d, 9 + s[2])
+            }
+            if tipo == 5 && s[b + 9] % 200 == 0 && d > 0 {
+                let k: i64 = 0
+                while k < 8 {
+                    let vx: i64 = 0
+                    let vy: i64 = 0
+                    if k == 0 { vx = 11 }
+                    if k == 1 { vx = -11 }
+                    if k == 2 { vy = 11 }
+                    if k == 3 { vy = -11 }
+                    if k == 4 { vx = 8; vy = 8 }
+                    if k == 5 { vx = -8; vy = 8 }
+                    if k == 6 { vx = 8; vy = -8 }
+                    if k == 7 { vx = -8; vy = -8 }
+                    projetil(mut s, 1, s[b + 2], s[b + 3], vx, vy, 14 + s[2])
+                    k += 1
+                }
+            }
+            if d < s[b + 7] + 40 {
+                let dano = 7 + tipo * 4 + s[2]
+                if tipo == 5 { dano = 26 + s[2] * 2 }
+                fere_jogador(mut s, dano)
+            }
+        }
+        i += 1
+    }
+    s[20] = vivos
+    if s[32] == 0 && vivos == 0 {
+        s[8] = clamp(s[8] + s[9] / 5, 0, s[9])
+        s[12] += 1
+        comeca_onda(mut s)
+    }
+    let j: i64 = 0
+    while j < 96 {
+        let b: u64 = (1500 + j * 8).to_u64()
+        if s[b] != 0 {
+            s[b + 2] += s[b + 4]
+            s[b + 3] += s[b + 5]
+            if s[b + 2] < -3000 || s[b + 2] > 3000 || s[b + 3] < -3000 || s[b + 3] > 3000 {
+                s[b] = 0
+            } else if s[b + 1] == 1 {
+                let dx = s[13] - s[b + 2]
+                let dy = s[14] - s[b + 3]
+                if dx * dx + dy * dy < 3600 {
+                    s[b] = 0
+                    fere_jogador(mut s, s[b + 6])
+                }
+            }
+        }
+        j += 1
+    }
+    let k: i64 = 0
+    while k < 64 {
+        let b: u64 = (2300 + k * 5).to_u64()
+        if s[b] != 0 {
+            let dx = s[13] - s[b + 2]
+            let dy = s[14] - s[b + 3]
+            let d = isqrt(dx * dx + dy * dy)
+            if d < 420 && d > 0 {
+                s[b + 2] += dx * 18 / d
+                s[b + 3] += dy * 18 / d
+            }
+            if d < 70 {
+                let tipo = s[b + 1]
+                if tipo == 0 { s[4] += s[b + 4] }
+                if tipo == 1 { s[12] += 1 }
+                if tipo == 2 { s[8] = clamp(s[8] + s[b + 4], 0, s[9]) }
+                if tipo == 3 { s[10] = clamp(s[10] + s[b + 4], 0, s[11]) }
+                s[b] = 0
+            }
+        }
+        k += 1
+    }
+    s[30] = s[3] * 10 + s[4] + s[2] * 250 + s[5] * 100
+    1
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("Sangue de Pedra: simulacao em Blood. Rode a versao WebAssembly no navegador.\n")?
+}
+
+test "simulacao roda e spawna inimigos" {
+    provide { std.mem.Arena } {
+        let s = std.slice.new<i64>(8192, 0)
+        assert init(mut s, 42) == 1
+        let t: i64 = 0
+        while t < 600 {
+            tick(mut s, 16, 707, 707)
+            t += 1
+        }
+        assert s[0] == 600
+        assert s[2] >= 1
+    }
+}

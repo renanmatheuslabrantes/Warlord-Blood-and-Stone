@@ -1,0 +1,6 @@
+Package {
+    name: "sangue"
+    version: "0.1.0"
+    entry: "sangue.main"
+    ffi: Ffi { symbols: ["init", "tick"] }
+}
