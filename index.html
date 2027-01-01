@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07050a">
-<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: skins colecionáveis de baús e loja, bonk automático com 30% de chance por ataque, bomba atômica de 2% no nível 1, subindo +2% a cada nível, armas automáticas, cartas de melhoria e loja entre ondas. Teclado e mouse no PC, joystick e botões no celular.">
+<meta name="description" content="Warlord: Blood and Stone — arena isométrica de sobrevivência no navegador: surtos de elites, modificadores de fase (explosões de fogo, chuva de gelo, névoa, sangue curandeiro e tempestade), rodízio de chefes a cada 5 ondas com Necromante caveirão que invoca 5 caveiras, dragões boss de fogo, gelo, raio, veneno e sombra, Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro Sem Cabeça e Lich do Covil, bonks elementais de fogo, gelo, raio, veneno e sombra que somam com o bonk base e sobem de chance só pegando talentos em cartas e na loja, skins colecionáveis e bomba atômica que sobe +2% por nível. Teclado e mouse no PC, joystick e botões no celular.">
 <title>Warlord: Blood and Stone</title>
 <style>
   html, body {
@@ -365,9 +365,20 @@
 <body>
 <h1 class="so-leitor-tela">Warlord: Blood and Stone</h1>
 <p class="so-leitor-tela">Arena isométrica de sobrevivência no navegador. Sobreviva às ondas,
-colete gemas de XP e ouro, pegue skins em baús de elite, do chefe e na loja, e escolha cartas
+com surtos de mobs elites que entram em leva e modificadores de fase anunciados: explosões de
+fogo no chão com aviso antes de explodir, chuva de gelo que desacelera, névoa que reduz a visão,
+sangue que cura os monstros e tempestade com raios telegrafados. A cada cinco ondas um chefe
+diferente desperta no rodízio: o Boss Necromante, um caveirão que invoca 5 caveiras por vez com
+50% de chance de uma delas vir elite, dragões boss de fogo, gelo, raio, veneno e sombra, cada um
+com sopro e efeito próprios, e ainda Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro
+Sem Cabeça, Lich do Covil e o chefe original. Colete gemas de XP e ouro, pegue skins em baús de
+elite, do chefe e na loja, e escolha cartas
 de melhoria ao subir de nível. O bonk não é mais uma skill: cada ataque tem 30% de chance de
-virar bonk pesado em área, e cartas e loja aumentam essa chance. Cada ataque também pode
+virar bonk pesado em área, e cartas e loja aumentam essa chance. Os bonks elementais somam com
+o bonk base: fogo com queimadura, gelo com lentidão e congelamento, raio em cadeia, veneno com
+dano ao longo do tempo e sombra com dreno de vida, cada um com chance própria que só sobe
+pegando talentos nas cartas de nível e na loja, o primeiro talento desbloqueia o elemento e os
+seguintes aumentam a chance dele, com todas as chances mostradas no HUD. Cada ataque também pode
 detonar uma bomba atômica: a chance começa em 2% no nível 1 e aumenta mais 2% a cada nível
 que você passa (nível 2 com 4%, nível 3 com 6%, e assim por diante, mostrada no HUD). A bomba
 mata todos os monstros da tela, tira 75% da sua vida
@@ -1133,7 +1144,7 @@ function explosao(x, y, cor, n, velocidade, tamanho, vida) {
   }
 }
 
-const CORES_EVENTO = ['#ffd9a0', '#ffb02e', '#7ee787', '#ffd94d', '#ffe9b0'];
+const CORES_EVENTO = ['#ffd9a0', '#ffb02e', '#7ee787', '#ffd94d', '#ffe9b0', '#ff6a5a', '#9fd8ff', '#c07dff'];
 function consumirEventos() {
   for (let i = 0; i < EV_MAX; i++) {
     const b = EV_BASE + i * EV_STRIDE;
@@ -1741,11 +1752,13 @@ function sortearSkinBloqueada() {
 function tentarDropSkin(fonte) {
   const bloqueadas = SKINS.filter(s => !skinsDesbloqueadas.has(s.id));
   if (!bloqueadas.length) return 'completa';
-  const chance = fonte === 'chefe' ? 1 : fonte === 'elite' ? 0.55 : 0.25;
+  const chance = fonte === 'chefe' ? 1 : fonte === 'elite' ? 0.55
+    : fonte === 'surto' ? 0.40 : fonte === 'eliteMenor' ? 0.20 : 0.25;
   if (Math.random() >= chance) return null;
   const skin = sortearSkinBloqueada();
   if (!skin) return null;
-  const origem = fonte === 'chefe' ? 'baú do chefe' : fonte === 'elite' ? 'baú de elite' : 'baú da onda';
+  const origem = fonte === 'chefe' ? 'baú do chefe' : fonte === 'elite' ? 'baú de elite'
+    : fonte === 'surto' ? 'baú do surto de elites' : fonte === 'eliteMenor' ? 'caveira elite do Necromante' : 'baú da onda';
   return desbloquearSkin(skin.id, origem, true);
 }
 
@@ -2184,10 +2197,10 @@ function desenharJogador(pos, tempo) {
 
 const TAMANHO_INIMIGO = [0.95, 1.05, 0.85, 1.0, 1.5, 2.7];
 
-function desenharInimigo(tipo, pos, anim, flash, tempo, jogadorPos) {
+function desenharInimigo(tipo, pos, anim, flash, tempo, jogadorPos, escalaExtra) {
   const p = paraTela(pos.x, pos.y, 0);
   if (p.x < -180 || p.x > W + 180 || p.y < -260 || p.y > H + 120) return;
-  const tamanho = TAMANHO_INIMIGO[tipo] || 1;
+  const tamanho = (TAMANHO_INIMIGO[tipo] || 1) * (escalaExtra || 1);
   const s = (escala / 44) * tamanho;
   const lado = ((jogadorPos.x - pos.x) - (jogadorPos.y - pos.y)) >= 0 ? 1 : -1;
   const balanco = Math.sin(anim * 0.32 + tempo * 2) ;
@@ -2603,7 +2616,7 @@ function desenharHUDToque(tempo) {
 
   // linha 1: onda · tempo · score
   painel(margem, 10, larg, 40);
-  texto('ONDA ' + onda, margem + larg * 0.17, 31, 18, '#f2dfae');
+  texto('ONDA ' + onda + (mec.modificador ? ' ' + mec.modificador.icone : ''), margem + larg * 0.17, 31, 18, '#f2dfae');
   texto(formatarTempo(ler(27)), W / 2, 31, 17, '#b8c7e0');
   texto('SCORE ' + ler(30), margem + larg * 0.83, 31, 16, '#ffd94d');
 
@@ -2629,17 +2642,19 @@ function desenharHUDToque(tempo) {
   texto('Ouro ' + ler(4), margem + larg * 0.86, yStats + 14, 14, '#ffd94d');
   if (mec.radiacaoTempo > 0) {
     texto('☢ RADIAÇÃO ' + formatarTempo(Math.ceil(mec.radiacaoTempo)) +
-      ' · ATÔMICA ' + pct(mec.atomicaChance) + ' · poções bloqueadas',
-      W / 2, yStats + 37, 13.5, '#ff8a7a');
+      ' · BONK ' + pct(mec.bonkChance) + ' · ' + textoBonksElementais(),
+      W / 2, yStats + 37, 13, '#ff8a7a');
   } else {
-    texto('BONK ' + pct(mec.bonkChance) + ' por ataque · ☢ ATÔMICA ' + pct(mec.atomicaChance),
-      W / 2, yStats + 37, 13.5, '#ffb02e');
+    texto('BONK ' + pct(mec.bonkChance) + ' · ' + textoBonksElementais() +
+      ' · ☢ ' + pct(mec.atomicaChance),
+      W / 2, yStats + 37, 13, '#ffb02e');
   }
 
   // barra do chefe abaixo das barras
   if (ler(26) > 0) {
     const y = 172;
-    texto('☠  O CHEFE DESPERTOU  ☠', W / 2, y, 16, '#ff7a86');
+    texto(mec.bossAtual ? mec.bossAtual.def.icone + '  ' + mec.bossAtual.def.nome.toUpperCase() + '  ' + mec.bossAtual.def.icone : '☠  O CHEFE DESPERTOU  ☠',
+      W / 2, y, 16, mec.bossAtual ? mec.bossAtual.def.cor : '#ff7a86');
     barraHUD(margem, y + 12, larg, 18, ler(25) / Math.max(1, ler(26)), '#6e1220', '#ff5a6a',
       Math.max(0, ler(25)) + ' / ' + ler(26));
   }
@@ -2679,14 +2694,14 @@ function desenharHUD(tempo) {
   const estreito = W < 760;
   const largTopo = Math.min(360, W - 16);
   painel(W / 2 - largTopo / 2, 12, largTopo, 46);
-  texto('ONDA ' + onda, W / 2 - largTopo * 0.31, 36, 21, '#f2dfae');
+  texto('ONDA ' + onda + (mec.modificador ? ' ' + mec.modificador.icone : ''), W / 2 - largTopo * 0.31, 36, 21, '#f2dfae');
   texto(formatarTempo(ler(27)), W / 2, 36, 19, '#b8c7e0');
   texto('SCORE ' + ler(30), W / 2 + largTopo * 0.31, 36, 18, '#ffd94d');
 
   // topo esquerdo: nível, arma, kills, ouro, poções
   // (em tela estreita desce para nao sobrepor o painel central)
   const yEsq = estreito ? 66 : 12;
-  painel(14, yEsq, 212, 170);
+  painel(14, yEsq, 234, 226);
   texto('Nível ' + nivel, 28, yEsq + 22, 19, '#f2dfae', 'left');
   texto('Arma nv. ' + ler(29), 212, yEsq + 22, 14, '#b8c7e0', 'right');
   texto('Abates: ' + kills, 28, yEsq + 48, 16, '#e8dcc3', 'left');
@@ -2705,6 +2720,8 @@ function desenharHUD(tempo) {
   } else {
     texto('☢ Bomba atômica: ' + pct(mec.atomicaChance) + '/ataque', 28, yEsq + 150, 15, '#ff9a6a', 'left');
   }
+  texto('Bonks elementais (talentos)', 28, yEsq + 178, 13.5, '#cbb98f', 'left');
+  texto(textoBonksElementais(), 28, yEsq + 202, 15.5, '#ffe9b0', 'left');
 
   // topo direito: ajuda curta (some em tela estreita)
   if (!estreito) {
@@ -2716,14 +2733,16 @@ function desenharHUD(tempo) {
   // barra do chefe
   if (ler(26) > 0) {
     const larg = Math.min(640, W * 0.62), x = W / 2 - larg / 2, y = 72;
-    texto('☠  O CHEFE DESPERTOU  ☠', W / 2, y - 4, 17, '#ff7a86');
+    texto(mec.bossAtual ? mec.bossAtual.def.icone + '  ' + mec.bossAtual.def.nome.toUpperCase() + '  ' + mec.bossAtual.def.icone : '☠  O CHEFE DESPERTOU  ☠',
+      W / 2, y - 4, 17, mec.bossAtual ? mec.bossAtual.def.cor : '#ff7a86');
     ctx.save();
     ctx.fillStyle = 'rgba(8,4,10,0.85)';
     ctx.strokeStyle = '#c9a44a'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(x - 3, y + 8, larg + 6, 20, 5); ctx.fill(); ctx.stroke();
     const frac = clamp(ler(25) / Math.max(1, ler(26)), 0, 1);
     const grad = ctx.createLinearGradient(x, y, x, y + 24);
-    grad.addColorStop(0, '#ff5a6a'); grad.addColorStop(0.5, '#c22e3d'); grad.addColorStop(1, '#6e1220');
+    grad.addColorStop(0, mec.bossAtual ? mec.bossAtual.def.cor : '#ff5a6a');
+    grad.addColorStop(0.5, '#c22e3d'); grad.addColorStop(1, '#6e1220');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.roundRect(x, y + 11, larg * frac, 14, 4); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1;
@@ -2731,7 +2750,7 @@ function desenharHUD(tempo) {
       ctx.beginPath(); ctx.moveTo(x + larg * i / 10, y + 11); ctx.lineTo(x + larg * i / 10, y + 25); ctx.stroke();
     }
     ctx.restore();
-    texto(Math.max(0, ler(25)) + ' / ' + ler(26), W / 2, y + 18.5, 13, '#fff3da');
+    texto((mec.bossAtual ? mec.bossAtual.def.mecanica + ' · ' : '') + Math.max(0, ler(25)) + ' / ' + ler(26), W / 2, y + 18.5, 12.5, '#fff3da');
   }
 
   // globos estilo Diablo
@@ -2851,7 +2870,7 @@ function desenharTitulo(tempo) {
   linha(W / 2 - meiaLinha, yDiv, W / 2 - 26, yDiv, 2, '#c9a44a');
   linha(W / 2 + 26, yDiv, W / 2 + meiaLinha, yDiv, 2, '#c9a44a');
   poligono([[W / 2, yDiv - 12], [W / 2 + 11, yDiv], [W / 2, yDiv + 12], [W / 2 - 11, yDiv]], '#c22e3d');
-  texto(modoToque ? 'Sobreviva às ondas · chefe a cada 5' : 'Sobreviva às ondas. O chefe desperta a cada cinco.',
+  texto(modoToque ? 'Sobreviva · chefe novo a cada 5' : 'Sobreviva às ondas. A cada cinco, um chefe diferente desperta.',
     W / 2, yDiv + 34, clamp(W * 0.038, 12.5, 18), '#d8c9a3', 'center', 'italic');
 
   const linhas = modoToque ? [
@@ -2862,6 +2881,9 @@ function desenharTitulo(tempo) {
     ['POÇÃO', 'recupera vida'],
     ['SKINS', 'baús e loja · botão no topo'],
     ['☢ Atômica 2%+', 'limpa a tela · -75% vida · +2%/nível'],
+    ['Elites e chefes', 'surtos · necromante · dragões'],
+    ['Bonk elemental', 'talentos sobem cada chance'],
+    ['Fases mutantes', 'fogo · gelo · névoa · raios'],
     ['PAUSE', 'pausar / continuar a luta'],
     ['Gemas e ouro', 'coleta, cartas e loja']
   ] : [
@@ -2872,6 +2894,9 @@ function desenharTitulo(tempo) {
     ['Q', 'beber poção · M som'],
     ['P / Esc · V', 'pausar · skins do herói'],
     ['☢ Bomba atômica', '2% +2%/nível: limpa a tela, -75% vida, poção bloqueada 1 min'],
+    ['Surtos e fases', 'levas de elites · fogo, gelo, névoa, sangue, tempestade'],
+    ['Chefes a cada 5', 'necromante, dragões elementais e mais 5'],
+    ['Bonks elementais', 'fogo, gelo, raio, veneno e sombra via talentos'],
     ['Baús e loja', 'skins colecionáveis · gemas = nível']
   ];
   const largPainel = Math.min(540, W - 24), xPainel = W / 2 - largPainel / 2, yPainel = yDiv + 58;
@@ -3068,6 +3093,16 @@ function desenharCosmeticos() {
      da tela, tira 75% da vida atual e bloqueia poções por 1 minuto
    - corrida (sprint) e dash encadeado quando o dash normal recarrega
    - elite periódico que dropa baú; baú dá ouro, poção e uma carta
+   - surtos de elites: aviso na tela e uma leva de elites maiores
+     entra junta; limpar a leva rende baú, ouro e chance de skin
+   - modificadores de fase rodando entre ondas: explosões de fogo
+     telegrafadas, chuva de gelo que desacelera, névoa que reduz a
+     visão, sangue que cura monstros e tempestade de raios
+   - rodízio de chefes a cada 5 ondas sobre o chefe da simulação:
+     Necromante caveirão (invoca 5 caveiras, 50% de uma vir elite),
+     dragões boss de fogo/gelo/raio/veneno/sombra com sopro próprio,
+     Rei Esqueleto, Rainha Aranha, Golem de Pedra Viva, Cavaleiro
+     Sem Cabeça, Lich do Covil e o chefe original
    - loja rápida entre ondas, comprando com o ouro coletado
    A simulação Blood continua dona de movimento base, IA, ondas, dano
    do ataque principal e drops dela. Esta camada escreve no estado
@@ -3082,6 +3117,14 @@ const mec = {
   velBonus: 0,          // bônus fracionário de velocidade
   orbes: 0,             // orbes orbitais (0..3)
   bonkChance: 0.30,     // chance de bonk automático por ataque
+  bonkElemental: {      // chance própria por elemento, só sobe com talento
+    fogo: { nivel: 0, chance: 0 }, gelo: { nivel: 0, chance: 0 },
+    raio: { nivel: 0, chance: 0 }, veneno: { nivel: 0, chance: 0 },
+    sombra: { nivel: 0, chance: 0 }
+  },
+  bonkCor: '#c9a44a', ultimoBonkElemental: null,
+  contagemBonksElementais: { fogo: 0, gelo: 0, raio: 0, veneno: 0, sombra: 0 },
+  dotsInimigos: new Map(), lentosInimigos: new Map(),
   bonkChanceMax: 0.80,  // teto da chance com melhorias
   bonkAnim: 0,
   atomicaChance: 0.02,  // chance por ataque: 2% x nível (nível 1 = 2%, 2 = 4%...)
@@ -3093,6 +3136,14 @@ const mec = {
   autoCd: 0, autoIntervalo: 0.85,
   sprintTempo: 0, dashCadeiaCd: 0,
   regenAcum: 0, eliteTimer: 35, eliteSlot: -1, elitePos: null,
+  elites: new Map(),    // slot -> {fonte, escala, cor, x, y} (surto/periódico/necromante)
+  minions: new Map(),   // slot -> {escala, cor} filhotes de chefe (aranha etc.)
+  surtoTimer: 30, surtoAviso: 0, surtoRestantes: 0, surtosFeitos: 0,
+  modificador: null, modTimer: 0, modPulso: 0,
+  bossAtual: null,      // {slot, def, timer, invocacoes, carga...}
+  filaAvisos: [], ultimaInvocacao: null,
+  lentoTempo: 0, lentoForca: 0, venenoTempo: 0, queimaduraTempo: 0,
+  sombraTempo: 0, dotAcum: 0,
   pausado: false, filaCartas: 0, lojaPendente: false,
   prevNivel: 1, prevOnda: 1, prevEstado: 0, prevSlots: null,
   dashAnterior: false
@@ -3101,6 +3152,9 @@ const gemas = [];       // {x,y,valor,vx,vy,tempo}
 const moedas = [];      // {x,y,valor,vx,vy,tempo}
 const tirosAuto = [];   // {x,y,vx,vy,alvo,vida}
 const baus = [];        // {x,y,tempo}
+const zonas = [];       // {x,y,r,tipo,fase,timer,aviso,dano} fogo/gelo/raio/teia/sangue/impacto
+const tirosBoss = [];   // {x,y,vx,vy,elemento,cor,dano,vida} sopros e projéteis de chefe
+const raiosVisuais = []; // {x1,y1,x2,y2,vida,vidaMax,cor} cadeia do bonk de raio
 let orbeAngulo = 0;
 let hitstop = 0;        // congelamento curtinho no impacto do bonk
 
@@ -3132,7 +3186,13 @@ function mostrarAvisoAtomicaPendente() {
 function resetarMecanicas() {
   mec.danoMult = 1; mec.projeteis = 1; mec.areaMult = 1; mec.regen = 0;
   mec.imaRaio = 2.6; mec.velBonus = 0; mec.orbes = 0;
-  mec.bonkChance = 0.30; mec.bonkAnim = 0;
+  mec.bonkChance = 0.30; mec.bonkAnim = 0; mec.bonkCor = '#c9a44a';
+  for (const id of Object.keys(mec.bonkElemental)) {
+    mec.bonkElemental[id].nivel = 0; mec.bonkElemental[id].chance = 0;
+    mec.contagemBonksElementais[id] = 0;
+  }
+  mec.ultimoBonkElemental = null;
+  mec.dotsInimigos.clear(); mec.lentosInimigos.clear(); raiosVisuais.length = 0;
   mec.atomicaPendente = 0; mec.atomicaFlash = 0; mec.radiacaoTempo = 0;
   mec.atomicaAvisoNivel = 0; sincronizarChanceAtomica(false);
   mec.prevCdAtaque = pronto ? ler(17) : 0; mec.avisoPocaoEm = 0;
@@ -3140,6 +3200,13 @@ function resetarMecanicas() {
   skinsAberto = false; overlaySkins.hidden = true;
   mec.autoCd = 0.4; mec.sprintTempo = 0; mec.dashCadeiaCd = 0;
   mec.regenAcum = 0; mec.eliteTimer = 35; mec.eliteSlot = -1; mec.elitePos = null;
+  mec.elites.clear(); mec.minions.clear();
+  mec.surtoTimer = 30; mec.surtoAviso = 0; mec.surtoRestantes = 0; mec.surtosFeitos = 0;
+  mec.modificador = null; mec.modTimer = 0; mec.modPulso = 0;
+  mec.bossAtual = null; mec.filaAvisos.length = 0; mec.ultimaInvocacao = null;
+  mec.lentoTempo = 0; mec.lentoForca = 0; mec.venenoTempo = 0;
+  mec.queimaduraTempo = 0; mec.sombraTempo = 0; mec.dotAcum = 0;
+  zonas.length = 0; tirosBoss.length = 0;
   mec.autoIntervalo = 0.85;
   mec.filaCartas = 0; mec.lojaPendente = false; mec.pausado = false;
   mec.prevSlots = null; mec.dashAnterior = false;
@@ -3173,7 +3240,9 @@ function danificarInimigo(base, dano, dirX, dirY, knock, opcoes) {
   }
   const hpNovo = ler(base + 4) - Math.round(dano);
   if (!opcoes || !opcoes.semNumero) {
-    flutuantes.push({ x, y, valor: Math.round(dano), tipo: knock > 1 ? 1 : 4, vida: 0, vidaMax: 0.85 });
+    flutuantes.push({ x, y, valor: Math.round(dano),
+      tipo: opcoes && opcoes.tipoNumero != null ? opcoes.tipoNumero : knock > 1 ? 1 : 4,
+      vida: 0, vidaMax: 0.85 });
   }
   if (hpNovo <= 0) {
     escrever(base, 0);
@@ -3193,33 +3262,81 @@ function danificarInimigo(base, dano, dirX, dirY, knock, opcoes) {
 const XP_POR_TIPO = [6, 6, 9, 12, 16, 90];
 function detectarMortes() {
   if (!mec.prevSlots) {
-    mec.prevSlots = new Float64Array(INI_MAX * 4);
+    mec.prevSlots = new Float64Array(INI_MAX * 5);
   }
   for (let i = 0; i < INI_MAX; i++) {
     const b = INI_BASE + i * INI_STRIDE;
     const ativo = ler(b), tipo = ler(b + 1);
     const x = ler(b + 2) / 100, y = ler(b + 3) / 100;
-    const antes = mec.prevSlots[i * 4];
-    if (antes === 1 && ativo !== 1 && comecou && ler(1) === 0) {
-      const px = mec.prevSlots[i * 4 + 2], py = mec.prevSlots[i * 4 + 3];
-      const tipoAntes = mec.prevSlots[i * 4 + 1];
+    const antes = mec.prevSlots[i * 5];
+    // slot reaproveitado na mesma rajada: hpMax mudou = ocupante novo,
+    // o antigo (elite/chefe/filhote) morreu e a recompensa é dele
+    const trocou = antes === 1 && ativo === 1 && mec.prevSlots[i * 5 + 4] > 0 &&
+      ler(b + 5) !== mec.prevSlots[i * 5 + 4] &&
+      (mec.elites.has(i) || mec.minions.has(i) || mec.prevSlots[i * 5 + 1] === 5 ||
+       (mec.bossAtual && mec.bossAtual.slot === i));
+    if (antes === 1 && (ativo !== 1 || trocou) && comecou && ler(1) === 0) {
+      const px = mec.prevSlots[i * 5 + 2], py = mec.prevSlots[i * 5 + 3];
+      const tipoAntes = mec.prevSlots[i * 5 + 1];
       gemas.push({ x: px, y: py, valor: XP_POR_TIPO[tipoAntes] || 6, vx: 0, vy: 0, tempo: Math.random() * 6 });
       if (Math.random() < 0.52 || tipoAntes >= 3) {
         moedas.push({ x: px + (Math.random() - 0.5) * 0.8, y: py + (Math.random() - 0.5) * 0.8,
           valor: 5 + Math.floor(Math.random() * 8) + tipoAntes * 3, vx: 0, vy: 0, tempo: Math.random() * 6 });
       }
-      if (i === mec.eliteSlot) {
-        mec.eliteSlot = -1;
-        baus.push({ x: px, y: py, tempo: 0, fonte: 'elite' });
-        flutuantes.push({ x: px, y: py, valor: 'BAÚ!', tipo: 3, vida: 0, vidaMax: 1.4 });
-        somNivel();
+      const eliteMorto = mec.elites.get(i);
+      if (eliteMorto) {
+        mec.elites.delete(i);
+        if (i === mec.eliteSlot) { mec.eliteSlot = -1; mec.elitePos = null; }
+        // ouro garantido de elite, além das moedas normais
+        for (let m = 0; m < 3; m++) {
+          moedas.push({ x: px + (Math.random() - 0.5) * 1.6, y: py + (Math.random() - 0.5) * 1.6,
+            valor: 12 + ler(2) * 2, vx: 0, vy: 0, tempo: Math.random() * 6 });
+        }
+        if (eliteMorto.fonte === 'surto') {
+          mec.surtoRestantes = Math.max(0, mec.surtoRestantes - 1);
+          flutuantes.push({ x: px, y: py, valor: mec.surtoRestantes > 0
+            ? 'ELITE CAIU · faltam ' + mec.surtoRestantes : 'SURTO LIMPO!',
+            tipo: 3, vida: 0, vidaMax: 1.5 });
+          if (mec.surtoRestantes === 0) {
+            baus.push({ x: px, y: py, tempo: 0, fonte: 'surto' });
+            flutuantes.push({ x: px, y: py, valor: 'BAÚ DO SURTO!', tipo: 3, vida: 0, vidaMax: 1.7 });
+            enfileirarAviso('♛ Surto de elites limpo!',
+              'O baú do surto caiu: ouro, poção, carta e chance de skin', '#ffb02e', 3.6);
+            somNivel();
+          }
+        } else if (eliteMorto.fonte === 'necromante') {
+          flutuantes.push({ x: px, y: py, valor: 'CAVEIRA ELITE CAIU!', tipo: 3, vida: 0, vidaMax: 1.4 });
+          tentarDropSkin('eliteMenor');
+        } else {
+          baus.push({ x: px, y: py, tempo: 0, fonte: 'elite' });
+          flutuantes.push({ x: px, y: py, valor: 'BAÚ!', tipo: 3, vida: 0, vidaMax: 1.4 });
+          somNivel();
+        }
       }
-      if (tipoAntes === 5) baus.push({ x: px, y: py, tempo: 0, fonte: 'chefe' });   // chefe dropa baú (skin garantida)
+      mec.minions.delete(i);
+      mec.dotsInimigos.delete(i); mec.lentosInimigos.delete(i);
+      if (tipoAntes === 5) {
+        baus.push({ x: px, y: py, tempo: 0, fonte: 'chefe' });   // chefe dropa baú (skin garantida)
+        for (let m = 0; m < 6; m++) {
+          moedas.push({ x: px + (Math.random() - 0.5) * 3, y: py + (Math.random() - 0.5) * 3,
+            valor: 20 + ler(2) * 3, vx: 0, vy: 0, tempo: Math.random() * 6 });
+        }
+        if (mec.bossAtual && mec.bossAtual.slot === i) {
+          enfileirarAviso(mec.bossAtual.def.icone + ' ' + mec.bossAtual.def.nome + ' caiu!',
+            'Baú do chefe no chão: skin garantida, ouro e carta', mec.bossAtual.def.cor, 4.2);
+          mec.bossAtual = null;
+          escrever(25, 0); escrever(26, 0);
+        }
+        explosao(px, py, '#ffd94d', 80, 5, 3.8, 1.1);
+        aneis.push({ x: px, y: py, r: 0.4, vida: 0, vidaMax: 0.9, cor: '255,217,77' });
+        somNova();
+      }
     }
-    mec.prevSlots[i * 4] = ativo;
-    mec.prevSlots[i * 4 + 1] = tipo;
-    mec.prevSlots[i * 4 + 2] = x;
-    mec.prevSlots[i * 4 + 3] = y;
+    mec.prevSlots[i * 5] = ativo;
+    mec.prevSlots[i * 5 + 1] = tipo;
+    mec.prevSlots[i * 5 + 2] = x;
+    mec.prevSlots[i * 5 + 3] = y;
+    mec.prevSlots[i * 5 + 4] = ler(b + 5);
   }
   if (gemas.length > 220) gemas.splice(0, gemas.length - 220);
   if (moedas.length > 160) moedas.splice(0, moedas.length - 160);
@@ -3367,6 +3484,7 @@ function atualizarOrbes(dt) {
 function executarBonk() {
   if (ler(1) !== 0) return false;
   mec.bonkAnim = 0.34;
+  mec.bonkCor = '#ffb02e';
   hitstop = 0.055;
   const p = posJogador();
   const raio = 2.7 * mec.areaMult;
@@ -3481,19 +3599,1379 @@ function avisoPocaoBloqueada() {
   tom(200, 90, 0.18, 'square', 0.15);
 }
 /* Sorteio a cada ataque principal: primeiro a bomba (2% x nível,
-   sincronizada em mec.atomicaChance), senão o bonk automático
-   (30% base, sobe com cartas e loja). */
+   sincronizada em mec.atomicaChance). Senão, o bonk base (30%, sobe
+   com cartas e loja) e cada bonk elemental desbloqueado rolam a
+   própria chance e SOMAM: todos os que saírem acontecem no mesmo
+   ataque. Chance elemental só sobe pegando talento. */
 function rolarEspeciaisDoAtaque(forcar) {
   if (ler(1) !== 0 || mec.atomicaPendente > 0) return false;
   if (forcar === 'atomica') return agendarBombaAtomica();
   if (forcar === 'bonk') return executarBonk();
+  if (forcar && bonkElementalDef(forcar)) return executarBonkElemental(forcar);
   if (mec.radiacaoTempo <= 0 && Math.random() < mec.atomicaChance && inimigosNaTela().length) {
     return agendarBombaAtomica();
   }
-  if (Math.random() < mec.bonkChance) return executarBonk();
-  return false;
+  let saiu = false;
+  if (Math.random() < mec.bonkChance) saiu = executarBonk() || saiu;
+  for (const def of BONKS_ELEMENTAIS) {
+    const estado = mec.bonkElemental[def.id];
+    if (estado.chance > 0 && Math.random() < estado.chance) {
+      saiu = executarBonkElemental(def.id) || saiu;
+    }
+  }
+  return saiu;
 }
 
+
+/* =====================================================================
+   EXPANSÃO: surtos de elites, modificadores de fase e rodízio de chefes
+   Tudo nesta camada escreve nos slots de inimigo da simulação Blood
+   (tipo 5 = chefe, com identidade própria desenhada aqui) e no estado
+   compartilhado, sem tocar nos bytes do WebAssembly.
+   ===================================================================== */
+
+/* ---- modificadores de fase (rodam entre ondas, a partir da onda 2) ---- */
+const MODIFICADORES = [
+  { id: 'fogo', nome: 'Explosões de Fogo', icone: '🔥', cor: '#ff8c42',
+    desc: 'Círculos de fogo surgem no chão: saia do aviso antes de explodir!' },
+  { id: 'gelo', nome: 'Chuva de Gelo', icone: '❄️', cor: '#9fd8ff',
+    desc: 'Gelo cai do céu e o frio desacelera seus passos. Desvie dos círculos!' },
+  { id: 'nevoa', nome: 'Névoa do Covil', icone: '🌫️', cor: '#b8c7e0',
+    desc: 'A névoa fecha a arena e reduz sua visão. Fique perto das tochas!' },
+  { id: 'sangue', nome: 'Sangue Curandeiro', icone: '🩸', cor: '#ff5a6a',
+    desc: 'O sangue da pedra cura os monstros. Mate rápido ou eles se levantam!' },
+  { id: 'tempestade', nome: 'Tempestade', icone: '⚡', cor: '#ffe14d',
+    desc: 'Raios telegrafados caem na arena: machucam você e os monstros!' }
+];
+
+/* ---- rodízio de chefes a cada 5 ondas ---- */
+const BOSSES = [
+  { id: 'necromante', nome: 'Necromante, o Caveirão', icone: '💀', cor: '#7ee787',
+    mecanica: 'invoca 5 caveiras (50% de uma vir elite)', hpMult: 0.92, vel: 4, desenho: 'necromante' },
+  { id: 'dragao-fogo', nome: 'Dragão de Fogo', icone: '🐉', cor: '#ff8c42', elemento: 'fogo',
+    mecanica: 'sopro de fogo que queima', hpMult: 1.15, vel: 6, desenho: 'dragao',
+    paleta: { corpo: '#8a2a1e', barriga: '#e8a05a', asa: 'rgba(160,50,26,0.92)', espinho: '#ffd98a', olho: '#ffe14d', sopro: '#ff8c42' } },
+  { id: 'rei-esqueleto', nome: 'Rei Esqueleto', icone: '👑', cor: '#ffd94d',
+    mecanica: 'convoca guardas e bate a onda de choque', hpMult: 1.05, vel: 5, desenho: 'rei' },
+  { id: 'dragao-gelo', nome: 'Dragão de Gelo', icone: '🐉', cor: '#9fd8ff', elemento: 'gelo',
+    mecanica: 'sopro de gelo que desacelera', hpMult: 1.15, vel: 6, desenho: 'dragao',
+    paleta: { corpo: '#2e5a7d', barriga: '#cfeaff', asa: 'rgba(90,160,210,0.9)', espinho: '#eaf6ff', olho: '#bff2ff', sopro: '#9fd8ff' } },
+  { id: 'rainha-aranha', nome: 'Rainha Aranha', icone: '🕷️', cor: '#a8e063',
+    mecanica: 'filhotes e teias que prendem', hpMult: 1.0, vel: 6, desenho: 'aranha' },
+  { id: 'dragao-raio', nome: 'Dragão de Raio', icone: '🐉', cor: '#ffe14d', elemento: 'raio',
+    mecanica: 'sopro elétrico que atordoa', hpMult: 1.12, vel: 7, desenho: 'dragao',
+    paleta: { corpo: '#7d6a14', barriga: '#fff0a8', asa: 'rgba(190,160,40,0.9)', espinho: '#fff6d8', olho: '#ffffff', sopro: '#ffe14d' } },
+  { id: 'golem', nome: 'Golem de Pedra Viva', icone: '🗿', cor: '#c9a44a',
+    mecanica: 'esmaga o chão em área', hpMult: 1.38, vel: 3, desenho: 'golem' },
+  { id: 'dragao-veneno', nome: 'Dragão de Veneno', icone: '🐉', cor: '#7ee787', elemento: 'veneno',
+    mecanica: 'sopro venenoso contínuo', hpMult: 1.12, vel: 6, desenho: 'dragao',
+    paleta: { corpo: '#2e6b34', barriga: '#b8e8a0', asa: 'rgba(60,140,70,0.9)', espinho: '#d8ffb0', olho: '#d8ff7a', sopro: '#7ee787' } },
+  { id: 'cavaleiro-sem-cabeca', nome: 'Cavaleiro Sem Cabeça', icone: '🎃', cor: '#ffb02e',
+    mecanica: 'investida telegrafada', hpMult: 1.0, vel: 7, desenho: 'cavaleiro' },
+  { id: 'dragao-sombra', nome: 'Dragão de Sombra', icone: '🐉', cor: '#c07dff', elemento: 'sombra',
+    mecanica: 'sopro de sombra que cega', hpMult: 1.18, vel: 6, desenho: 'dragao',
+    paleta: { corpo: '#33204d', barriga: '#8a6ab8', asa: 'rgba(70,40,110,0.94)', espinho: '#e0ccff', olho: '#ff8aff', sopro: '#c07dff' } },
+  { id: 'lich', nome: 'Lich do Covil', icone: '☠️', cor: '#9fe8ff',
+    mecanica: 'teleporta e dispara em círculo', hpMult: 0.98, vel: 5, desenho: 'lich' },
+  { id: 'senhor-da-pedra', nome: 'Senhor da Pedra Sangrenta', icone: '☠', cor: '#ff5a6a',
+    mecanica: 'o chefe original da arena', hpMult: 1.0, vel: 5, desenho: 'original' }
+];
+function bossDefPorId(id) { return BOSSES.find(b => b.id === id) || BOSSES[0]; }
+function proximoBossDef(onda) {
+  const indice = Math.max(0, Math.floor(onda / 5) - 1) % BOSSES.length;
+  return BOSSES[indice];
+}
+
+/* Avisos em fila: modificador, surto e chefe esperam a loja/carta fechar. */
+function enfileirarAviso(titulo, sub, cor, duracao, sub2) {
+  mec.filaAvisos.push({ titulo, sub, cor: cor || '#ffd94d', duracao: duracao || 3.6, sub2: sub2 || '' });
+  if (mec.filaAvisos.length > 4) mec.filaAvisos.splice(0, mec.filaAvisos.length - 4);
+}
+function processarFilaAvisos() {
+  if (!mec.filaAvisos.length || mec.pausado || pausadoUsuario || skinsAberto) return;
+  if (avisoEspecial && performance.now() < avisoEspecial.ate) return;
+  if (mec.atomicaPendente > 0) return;
+  const aviso = mec.filaAvisos.shift();
+  mostrarAviso(aviso.titulo, aviso.sub, aviso.cor, aviso.duracao, aviso.sub2);
+}
+
+/* Stats base por tipo, nas mesmas curvas que a simulação usa por onda. */
+const STATS_INIMIGO = [
+  { hp: o => 26 + o * 5, vel: 7, cd: 42 },    // esqueleto
+  { hp: o => 55 + o * 9, vel: 5, cd: 48 },    // zumbi
+  { hp: o => 24 + o * 4, vel: 11, cd: 36 },   // demônio
+  { hp: o => 29 + o * 5, vel: 6, cd: 42 },    // cultista
+  { hp: o => 220 + o * 45, vel: 4, cd: 72 },  // bruto
+  { hp: o => 1400 + o * 160, vel: 5, cd: 110 } // chefe
+];
+function slotLivreInimigo() {
+  for (let i = 0; i < INI_MAX; i++) {
+    if (ler(INI_BASE + i * INI_STRIDE) !== 1) return i;
+  }
+  return -1;
+}
+/* Nasce um inimigo num slot livre; a IA da simulação assume daí. */
+function criarInimigo(tipo, x, y, opcoes) {
+  opcoes = opcoes || {};
+  const slot = slotLivreInimigo();
+  if (slot < 0) return -1;
+  const stats = STATS_INIMIGO[tipo] || STATS_INIMIGO[0];
+  const hp = Math.max(1, Math.round(opcoes.hp || stats.hp(ler(2)) * (opcoes.hpMult || 1)));
+  const cx = clamp(x, -ARENA + 0.8, ARENA - 0.8), cy = clamp(y, -ARENA + 0.8, ARENA - 0.8);
+  const b = INI_BASE + slot * INI_STRIDE;
+  escrever(b, 1); escrever(b + 1, tipo);
+  escrever(b + 2, cx * 100); escrever(b + 3, cy * 100);
+  escrever(b + 4, hp); escrever(b + 5, hp);
+  escrever(b + 6, opcoes.vel != null ? opcoes.vel : stats.vel);
+  escrever(b + 7, stats.cd); escrever(b + 8, 0);
+  escrever(b + 9, Math.floor(Math.random() * 120));
+  if (mec.prevSlots) {   // morte detectada certinha mesmo em slot reaproveitado
+    mec.prevSlots[slot * 5] = 1; mec.prevSlots[slot * 5 + 1] = tipo;
+    mec.prevSlots[slot * 5 + 2] = cx; mec.prevSlots[slot * 5 + 3] = cy;
+    mec.prevSlots[slot * 5 + 4] = hp;
+  }
+  return slot;
+}
+/* Promove um inimigo a elite: maior, aura, vida multiplicada, recompensa. */
+function promoverElite(slot, fonte, opcoes) {
+  opcoes = opcoes || {};
+  if (slot < 0) return false;
+  const b = INI_BASE + slot * INI_STRIDE;
+  if (ler(b) !== 1 || ler(b + 1) === 5) return false;
+  if (opcoes.multiplicar !== false) {
+    escrever(b + 4, Math.round(ler(b + 4) * 3));
+    escrever(b + 5, Math.round(ler(b + 5) * 3));
+  }
+  const x = ler(b + 2) / 100, y = ler(b + 3) / 100;
+  mec.elites.set(slot, {
+    fonte, escala: opcoes.escala || 1.45, x, y,
+    cor: fonte === 'necromante' ? '#7ee787' : fonte === 'surto' ? '#ff8c42' : '#ffb02e'
+  });
+  if (mec.prevSlots) mec.prevSlots[slot * 5 + 4] = ler(b + 5);
+  flutuantes.push({ x, y, valor: '♛ ELITE!', tipo: 1, vida: 0, vidaMax: 1.5 });
+  explosao(x, y, '#ffb02e', 26, 2.6, 3, 0.7);
+  aneis.push({ x, y, r: 0.3, vida: 0, vidaMax: 0.6, cor: '255,176,46' });
+  return true;
+}
+
+/* Dano no jogador vindo da expansão (zonas, sopros, investida, DoT). */
+function danificarJogador(dano, fonte, opcoes) {
+  opcoes = opcoes || {};
+  if (!pronto || ler(1) !== 0 || dano <= 0) return 0;
+  const hpNovo = ler(8) - Math.round(dano);
+  escrever(8, Math.max(0, hpNovo));
+  if (!opcoes.silencioso) {
+    escrever(23, Math.max(ler(23), 55));
+    escrever(24, Math.max(ler(24), 45));
+    const p = posJogador();
+    flutuantes.push({ x: p.x, y: p.y, valor: '-' + Math.round(dano) + (fonte ? ' ' + fonte : ''),
+      tipo: 5, vida: 0, vidaMax: 1.1 });
+    explosao(p.x, p.y, opcoes.cor || '#c22e3d', 16, 2.4, 3, 0.6);
+    somFerido();
+  }
+  if (hpNovo <= 0) { escrever(8, 0); escrever(1, 1); }
+  return Math.round(dano);
+}
+function aplicarEfeitoElemento(elemento) {
+  if (elemento === 'fogo') mec.queimaduraTempo = Math.max(mec.queimaduraTempo, 4);
+  else if (elemento === 'gelo') { mec.lentoTempo = Math.max(mec.lentoTempo, 1.5); mec.lentoForca = Math.max(mec.lentoForca, 0.45); }
+  else if (elemento === 'raio') { mec.lentoTempo = Math.max(mec.lentoTempo, 0.55); mec.lentoForca = Math.max(mec.lentoForca, 0.72); escrever(24, Math.max(ler(24), 70)); }
+  else if (elemento === 'veneno') mec.venenoTempo = Math.max(mec.venenoTempo, 5);
+  else if (elemento === 'sombra') { mec.sombraTempo = Math.max(mec.sombraTempo, 4); mec.lentoTempo = Math.max(mec.lentoTempo, 1.2); mec.lentoForca = Math.max(mec.lentoForca, 0.28); }
+}
+function atualizarEfeitosJogador(dt) {
+  mec.lentoTempo = Math.max(0, mec.lentoTempo - dt);
+  if (mec.lentoTempo === 0) mec.lentoForca = 0;
+  mec.sombraTempo = Math.max(0, mec.sombraTempo - dt);
+  let dps = 0;
+  if (mec.venenoTempo > 0) { mec.venenoTempo -= dt; dps += 3 + ler(2) * 0.25; }
+  if (mec.queimaduraTempo > 0) { mec.queimaduraTempo -= dt; dps += 5 + ler(2) * 0.3; }
+  if (dps > 0) {
+    mec.dotAcum += dps * dt;
+    if (mec.dotAcum >= 2) {
+      const dano = Math.floor(mec.dotAcum);
+      mec.dotAcum -= dano;
+      const p = posJogador();
+      flutuantes.push({ x: p.x, y: p.y, valor: '-' + dano + (mec.queimaduraTempo > 0 ? ' 🔥' : ' ☠'),
+        tipo: 5, vida: 0, vidaMax: 0.8 });
+      danificarJogador(dano, '', { silencioso: true });
+    }
+    if (Math.random() < dt * 14) {
+      const p = posJogador();
+      soltarParticula({ x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + (Math.random() - 0.5) * 0.7,
+        z: 20 + Math.random() * 34, vx: 0, vy: 0, vz: 36,
+        vida: 0.5, vidaMax: 0.5, tamanho: 2.6,
+        cor: mec.queimaduraTempo > 0 ? '#ff8c42' : '#7ee787', grav: -30 });
+    }
+  } else mec.dotAcum = 0;
+}
+/* Fração de lentidão vigente: gelo, teia, sombra e o frio da fase. */
+function lentoAtual() {
+  let lento = mec.lentoTempo > 0 ? mec.lentoForca : 0;
+  if (mec.modificador && mec.modificador.id === 'gelo') lento = Math.max(lento, 0.16);
+  if (mec.sombraTempo > 0) lento = Math.max(lento, 0.18);
+  const p = posJogador();
+  for (const z of zonas) {
+    if (z.fase === 'ativo' && (z.tipo === 'teia' || z.tipo === 'veneno' || z.tipo === 'sombra') &&
+        Math.hypot(p.x - z.x, p.y - z.y) < z.r) {
+      if (z.tipo === 'teia') lento = Math.max(lento, 0.52);
+      if (z.tipo === 'veneno') mec.venenoTempo = Math.max(mec.venenoTempo, 1.2);
+      if (z.tipo === 'sombra') mec.sombraTempo = Math.max(mec.sombraTempo, 1.2);
+    }
+  }
+  return Math.min(0.75, lento);
+}
+
+/* ---- zonas telegrafadas no chão ---- */
+function criarZona(tipo, x, y, r, aviso, dano, ativoDur) {
+  const zona = {
+    tipo, x: clamp(x, -ARENA + 1, ARENA - 1), y: clamp(y, -ARENA + 1, ARENA - 1), r,
+    fase: aviso > 0 ? 'aviso' : 'ativo',
+    timer: aviso > 0 ? aviso : (ativoDur || 5), avisoTotal: aviso || 0,
+    dano: dano || 0, pulso: 0
+  };
+  zonas.push(zona);
+  if (zonas.length > 26) zonas.splice(0, zonas.length - 26);
+  return zona;
+}
+function explodirZona(z) {
+  const p = posJogador();
+  const distJogador = Math.hypot(p.x - z.x, p.y - z.y);
+  const onda = ler(2);
+  if (z.tipo === 'fogo') {
+    explosao(z.x, z.y, '#ff8c42', 54, 4.6, 3.8, 0.85);
+    explosao(z.x, z.y, '#ffd98a', 30, 3.2, 3.2, 0.7);
+    aneis.push({ x: z.x, y: z.y, r: 0.3, vida: 0, vidaMax: 0.55, cor: '255,140,66' });
+    ruido(0.45, 700, 0.4); tom(110, 30, 0.45, 'sine', 0.45);
+    if (distJogador < z.r) { danificarJogador(z.dano, '🔥', { cor: '#ff8c42' }); aplicarEfeitoElemento('fogo'); }
+    for (const e of inimigosVivos()) {
+      const d = Math.hypot(e.x - z.x, e.y - z.y);
+      if (d < z.r && e.tipo !== 5) {
+        danificarInimigo(e.base, 30 + onda * 4, (e.x - z.x) / (d || 1), (e.y - z.y) / (d || 1), 1.1);
+      }
+    }
+  } else if (z.tipo === 'gelo') {
+    explosao(z.x, z.y, '#9fd8ff', 44, 3.8, 3.2, 0.8);
+    explosao(z.x, z.y, '#ffffff', 22, 2.6, 2.6, 0.6);
+    aneis.push({ x: z.x, y: z.y, r: 0.3, vida: 0, vidaMax: 0.55, cor: '159,216,255' });
+    ruido(0.35, 2600, 0.3, 0, 'highpass'); tom(1180, 420, 0.3, 'triangle', 0.2);
+    if (distJogador < z.r) { danificarJogador(z.dano, '❄️', { cor: '#9fd8ff' }); aplicarEfeitoElemento('gelo'); }
+    for (const e of inimigosVivos()) {
+      if (Math.hypot(e.x - z.x, e.y - z.y) < z.r && e.tipo !== 5) {
+        danificarInimigo(e.base, 22 + onda * 3, 0, 0, 0);
+      }
+    }
+  } else if (z.tipo === 'raio') {
+    explosao(z.x, z.y, '#ffe14d', 50, 5.2, 3.4, 0.6);
+    explosao(z.x, z.y, '#ffffff', 26, 3.4, 2.8, 0.5);
+    aneis.push({ x: z.x, y: z.y, r: 0.2, vida: 0, vidaMax: 0.45, cor: '255,225,77' });
+    escrever(24, Math.max(ler(24), 65));
+    ruido(0.4, 3200, 0.42, 0, 'highpass'); tom(1560, 180, 0.35, 'sawtooth', 0.22);
+    if (distJogador < z.r) { danificarJogador(z.dano, '⚡', { cor: '#ffe14d' }); aplicarEfeitoElemento('raio'); }
+    for (const e of inimigosVivos()) {
+      const d = Math.hypot(e.x - z.x, e.y - z.y);
+      if (d < z.r) danificarInimigo(e.base, 46 + onda * 5, (e.x - z.x) / (d || 1), (e.y - z.y) / (d || 1), 0.7);
+    }
+  } else if (z.tipo === 'impacto') {
+    explosao(z.x, z.y, '#c9a44a', 52, 4.8, 3.8, 0.85);
+    explosao(z.x, z.y, '#8a7a5f', 36, 3.6, 3.4, 0.9);
+    aneis.push({ x: z.x, y: z.y, r: 0.4, vida: 0, vidaMax: 0.65, cor: '201,164,74' });
+    escrever(23, Math.max(ler(23), 80));
+    ruido(0.55, 420, 0.55); tom(82, 24, 0.6, 'sine', 0.6);
+    if (distJogador < z.r) danificarJogador(z.dano, '💥', { cor: '#c9a44a' });
+  }
+}
+function atualizarZonas(dt) {
+  for (let i = zonas.length - 1; i >= 0; i--) {
+    const z = zonas[i];
+    z.timer -= dt;
+    if (z.fase === 'aviso' && z.timer <= 0) {
+      explodirZona(z);
+      zonas.splice(i, 1);
+    } else if (z.fase === 'ativo') {
+      if (z.tipo === 'sangue') {   // poça que cura monstros dentro dela
+        z.pulso -= dt;
+        if (z.pulso <= 0) {
+          z.pulso = 0.8;
+          for (const e of inimigosVivos()) {
+            if (Math.hypot(e.x - z.x, e.y - z.y) < z.r) {
+              const hpMax = ler(e.base + 5);
+              if (e.hp < hpMax) escrever(e.base + 4, Math.min(hpMax, e.hp + Math.ceil(hpMax * 0.03) + 2));
+            }
+          }
+        }
+      }
+      if (z.timer <= 0) zonas.splice(i, 1);
+    }
+  }
+}
+const ZONA_VISUAL = {
+  fogo: { cor: '255,120,50', icone: '🔥' }, gelo: { cor: '140,210,255', icone: '❄️' },
+  raio: { cor: '255,225,77', icone: '⚡' }, impacto: { cor: '255,90,60', icone: '💥' },
+  teia: { cor: '220,230,200', icone: '🕸️' }, sangue: { cor: '220,40,60', icone: '🩸' },
+  veneno: { cor: '110,230,120', icone: '☠' }, sombra: { cor: '170,110,255', icone: '🌑' }
+};
+function desenharZonas(tempo) {
+  for (const z of zonas) {
+    const p = paraTela(z.x, z.y, 0);
+    const rx = z.r * escala, ry = z.r * escala * 0.5;
+    if (p.x < -rx - 40 || p.x > W + rx + 40 || p.y < -ry - 60 || p.y > H + ry + 40) continue;
+    const visual = ZONA_VISUAL[z.tipo] || ZONA_VISUAL.impacto;
+    ctx.save();
+    if (z.fase === 'aviso') {
+      const frac = z.avisoTotal > 0 ? clamp(1 - z.timer / z.avisoTotal, 0, 1) : 1;
+      const pulso = 0.5 + 0.5 * Math.sin(tempo * 14);
+      ctx.fillStyle = 'rgba(' + visual.cor + ',' + (0.10 + frac * 0.16 + pulso * 0.05).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + visual.cor + ',' + (0.55 + pulso * 0.4).toFixed(3) + ')';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(' + visual.cor + ',0.34)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * frac, ry * frac, 0, 0, Math.PI * 2); ctx.fill();
+      texto(visual.icone, p.x, p.y - 4, 21, '#fff3da');
+    } else {
+      const alpha = clamp(z.timer / 1.2, 0, 1);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(' + visual.cor + ',0.20)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + visual.cor + ',0.55)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      if (z.tipo === 'teia') {
+        ctx.strokeStyle = 'rgba(240,245,225,0.6)'; ctx.lineWidth = 1.3;
+        for (let i = 0; i < 8; i++) {
+          const ang = i / 8 * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + Math.cos(ang) * rx, p.y + Math.sin(ang) * ry); ctx.stroke();
+        }
+        for (const f of [0.38, 0.68]) {
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else if (z.tipo === 'sangue' || z.tipo === 'veneno') {
+        for (let i = 0; i < 6; i++) {
+          const bx = p.x + Math.sin(i * 39.7 + z.x) * rx * 0.62;
+          const by = p.y + Math.cos(i * 27.3 + z.y) * ry * 0.62;
+          const bolha = 3 + 2.4 * Math.abs(Math.sin(tempo * 2.6 + i * 1.7));
+          elipse(bx, by, bolha, bolha * 0.6, 'rgba(' + visual.cor + ',0.5)');
+        }
+      }
+      texto(visual.icone, p.x, p.y - 3, 17, 'rgba(255,243,218,0.9)');
+    }
+    ctx.restore();
+  }
+}
+
+/* ---- modificadores de fase em ação ---- */
+function aplicarModificador(id, anunciar) {
+  const def = MODIFICADORES.find(m => m.id === id);
+  if (!def) return null;
+  mec.modificador = def;
+  mec.modTimer = 1.6; mec.modPulso = 0;
+  for (let i = zonas.length - 1; i >= 0; i--) {
+    if (['fogo', 'gelo', 'raio', 'sangue'].includes(zonas[i].tipo)) zonas.splice(i, 1);
+  }
+  if (anunciar !== false) {
+    enfileirarAviso(def.icone + ' Fase: ' + def.nome, def.desc, def.cor, 4.4,
+      'Onda ' + ler(2) + ' · o modificador dura a onda inteira');
+    somOnda();
+  }
+  return def;
+}
+function aplicarModificadorDaOnda(onda) {
+  if (onda < 2) { mec.modificador = null; return null; }
+  return aplicarModificador(MODIFICADORES[(onda - 2) % MODIFICADORES.length].id);
+}
+function atualizarModificador(dt) {
+  const def = mec.modificador;
+  if (!def || ler(1) !== 0) return;
+  const p = posJogador();
+  const onda = ler(2);
+  mec.modTimer -= dt;
+  if (def.id === 'fogo') {
+    if (mec.modTimer <= 0) {
+      mec.modTimer = 2.35;
+      criarZona('fogo', p.x + (Math.random() - 0.5) * 5, p.y + (Math.random() - 0.5) * 5,
+        2.25, 1.15, 13 + onda * 2);
+      if (Math.random() < 0.4) {
+        criarZona('fogo', p.x + (Math.random() - 0.5) * 10, p.y + (Math.random() - 0.5) * 10,
+          2.0, 1.3, 13 + onda * 2);
+      }
+      tom(320, 140, 0.25, 'sawtooth', 0.10);
+    }
+  } else if (def.id === 'gelo') {
+    if (Math.random() < dt * 30) {
+      soltarParticula({ x: cam.x + (Math.random() - 0.5) * 30, y: cam.y + (Math.random() - 0.5) * 30,
+        z: 90 + Math.random() * 60, vx: -0.6, vy: 0.4, vz: -55,
+        vida: 1.8, vidaMax: 1.8, tamanho: 2.2, cor: '#dff2ff', grav: 0 });
+    }
+    if (mec.modTimer <= 0) {
+      mec.modTimer = 2.7;
+      criarZona('gelo', p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6,
+        2.1, 1.25, 8 + onda);
+      tom(980, 620, 0.22, 'triangle', 0.10);
+    }
+  } else if (def.id === 'nevoa') {
+    if (Math.random() < dt * 10) {
+      soltarParticula({ x: cam.x + (Math.random() - 0.5) * 26, y: cam.y + (Math.random() - 0.5) * 26,
+        z: 8 + Math.random() * 22, vx: 0.5, vy: 0.18, vz: 2,
+        vida: 3.2, vidaMax: 3.2, tamanho: 5.5, cor: 'rgba(190,205,225,0.5)', grav: 0 });
+    }
+  } else if (def.id === 'sangue') {
+    mec.modPulso -= dt;
+    if (mec.modPulso <= 0) {
+      mec.modPulso = 2.0;
+      let curou = 0;
+      for (const e of inimigosVivos()) {
+        if (e.tipo === 5) continue;
+        const hpMax = ler(e.base + 5);
+        if (e.hp < hpMax) {
+          const cura = Math.ceil(hpMax * (mec.elites.has(e.slot) ? 0.008 : 0.016)) + 1;
+          escrever(e.base + 4, Math.min(hpMax, e.hp + cura));
+          if (curou < 7 && Math.random() < 0.6) {
+            flutuantes.push({ x: e.x, y: e.y, valor: '+' + cura + ' 🩸', tipo: 2, vida: 0, vidaMax: 0.85 });
+            curou++;
+          }
+        }
+      }
+    }
+    if (mec.modTimer <= 0) {
+      mec.modTimer = 5.2;
+      const vivos = inimigosVivos().filter(e => e.tipo !== 5);
+      const centro = vivos.length ? vivos[Math.floor(Math.random() * vivos.length)] : p;
+      criarZona('sangue', centro.x, centro.y, 2.7, 0, 0, 7);
+    }
+  } else if (def.id === 'tempestade') {
+    if (mec.modTimer <= 0) {
+      mec.modTimer = 1.85;
+      const vivos = inimigosVivos();
+      const alvo = vivos.length && Math.random() < 0.45
+        ? vivos[Math.floor(Math.random() * vivos.length)] : p;
+      criarZona('raio', alvo.x + (Math.random() - 0.5) * 3.4, alvo.y + (Math.random() - 0.5) * 3.4,
+        1.75, 0.9, 15 + onda * 2);
+      tom(1400, 900, 0.14, 'square', 0.07);
+    }
+  }
+}
+function desenharNevoa(tempo) {
+  const nevoa = mec.modificador && mec.modificador.id === 'nevoa';
+  if (!nevoa && mec.sombraTempo <= 0) return;
+  const raio = Math.min(W, H) * (nevoa ? 0.335 : 0.42);
+  const grad = ctx.createRadialGradient(W / 2, H / 2, raio * 0.42, W / 2, H / 2, Math.max(W, H) * 0.62);
+  grad.addColorStop(0, 'rgba(10,12,20,0)');
+  grad.addColorStop(0.55, nevoa ? 'rgba(16,20,30,0.55)' : 'rgba(24,10,40,0.5)');
+  grad.addColorStop(1, nevoa ? 'rgba(8,10,16,0.93)' : 'rgba(10,4,20,0.9)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  if (nevoa) {
+    ctx.save();
+    for (let i = 0; i < 9; i++) {
+      const fx = ((i * 0.173 + tempo * 0.011) % 1.25 - 0.12) * W;
+      const fy = (0.14 + (i % 5) * 0.19 + Math.sin(tempo * 0.4 + i * 2.1) * 0.025) * H;
+      const frx = 120 + (i % 3) * 70, fry = frx * 0.32;
+      const fgrad = ctx.createRadialGradient(fx, fy, 4, fx, fy, frx);
+      fgrad.addColorStop(0, 'rgba(185,200,220,0.20)');
+      fgrad.addColorStop(1, 'rgba(185,200,220,0)');
+      ctx.fillStyle = fgrad;
+      ctx.beginPath(); ctx.ellipse(fx, fy, frx, fry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---- surtos de elites ---- */
+function dispararSurtoElites() {
+  const p = posJogador();
+  const onda = ler(2);
+  const qtd = Math.min(6, 4 + Math.floor((onda - 1) / 2));
+  const tipos = [0, 1, 0, 2, 1, 3, 0, 2, 4, 1];
+  let nascidos = 0;
+  for (let i = 0; i < qtd; i++) {
+    const ang = i / qtd * Math.PI * 2 + Math.random() * 0.5;
+    const dist = 7.2 + Math.random() * 1.8;
+    const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+    const slot = criarInimigo(tipo, p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist,
+      { hpMult: 3.2, vel: (STATS_INIMIGO[tipo].vel || 6) + 1 });
+    if (slot >= 0 && promoverElite(slot, 'surto', { multiplicar: false, escala: 1.5 })) {
+      nascidos++;
+      const b = INI_BASE + slot * INI_STRIDE;
+      explosao(ler(b + 2) / 100, ler(b + 3) / 100, '#ff8c42', 34, 3.4, 3.4, 0.8);
+    }
+  }
+  mec.surtoRestantes = nascidos;
+  mec.surtosFeitos++;
+  mec.surtoTimer = 55 + Math.random() * 15;
+  if (nascidos) {
+    flutuantes.push({ x: p.x, y: p.y, valor: '♛ ' + nascidos + ' ELITES!', tipo: 1, vida: 0, vidaMax: 1.8 });
+    somOnda(); tom(98, 49, 0.8, 'sawtooth', 0.3);
+  }
+  return nascidos;
+}
+function iniciarSurtoElites(imediato) {
+  if (ler(1) !== 0 || mec.surtoRestantes > 0 || mec.surtoAviso > 0) return false;
+  enfileirarAviso('♛ SURTO DE ELITES!',
+    'Uma leva de elites maiores está entrando junta: limpe a leva pelo baú, ouro e chance de skin',
+    '#ff8c42', 4.2);
+  somOnda(); tom(147, 73, 0.7, 'sawtooth', 0.26);
+  if (imediato) return dispararSurtoElites() > 0;
+  mec.surtoAviso = 2.2;
+  return true;
+}
+function atualizarSurto(dt) {
+  if (mec.surtoAviso > 0) {
+    mec.surtoAviso -= dt;
+    if (mec.surtoAviso <= 0) dispararSurtoElites();
+    return;
+  }
+  if (mec.surtoRestantes > 0) return;
+  mec.surtoTimer -= dt;
+  if (mec.surtoTimer <= 0) {
+    if (mec.bossAtual) { mec.surtoTimer = 12; return; }   // sem empilhar com chefe
+    iniciarSurtoElites(false);
+  }
+}
+
+/* ---- chefes: atribuição, invocação e mecânicas ---- */
+function atribuirBoss(slot, def, opcoes) {
+  opcoes = opcoes || {};
+  const b = INI_BASE + slot * INI_STRIDE;
+  if (opcoes.escalarHp) {
+    escrever(b + 4, Math.round(ler(b + 4) * def.hpMult));
+    escrever(b + 5, Math.round(ler(b + 5) * def.hpMult));
+  }
+  escrever(b + 6, def.vel);
+  if (mec.prevSlots) mec.prevSlots[slot * 5 + 4] = ler(b + 5);
+  mec.bossAtual = {
+    slot, def, idade: 0, invocacoes: 0, carga: null,
+    timer: def.id === 'necromante' ? 1.2 : 1.7, timer2: 5.5
+  };
+  escrever(25, ler(b + 4)); escrever(26, ler(b + 5));
+  const x = ler(b + 2) / 100, y = ler(b + 3) / 100;
+  flutuantes.push({ x, y, valor: def.icone + ' ' + def.nome.toUpperCase(), tipo: 1, vida: 0, vidaMax: 2.2 });
+  explosao(x, y, def.cor, 70, 4.6, 3.8, 1.0);
+  aneis.push({ x, y, r: 0.4, vida: 0, vidaMax: 0.9, cor: '255,90,106' });
+  enfileirarAviso(def.icone + ' ' + def.nome + ' despertou!',
+    'Onda ' + ler(2) + ' · ' + def.mecanica + ' · baú do chefe ao cair', def.cor, 4.6);
+  tom(65, 65, 0.9, 'sawtooth', 0.34); tom(98, 98, 0.9, 'sawtooth', 0.26, 0.08);
+  ruido(0.7, 260, 0.3);
+  return mec.bossAtual;
+}
+function detectarBossNatural() {
+  if (mec.bossAtual) {
+    const b = INI_BASE + mec.bossAtual.slot * INI_STRIDE;
+    if (ler(b) === 1 && ler(b + 1) === 5) return;
+    mec.bossAtual = null;   // morreu ou o slot foi reaproveitado
+  }
+  for (let i = 0; i < INI_MAX; i++) {
+    const b = INI_BASE + i * INI_STRIDE;
+    if (ler(b) === 1 && ler(b + 1) === 5) {
+      atribuirBoss(i, proximoBossDef(ler(2)), { escalarHp: true });
+      return;
+    }
+  }
+}
+function invocarBoss(id) {
+  const def = bossDefPorId(id);
+  if (mec.bossAtual) {   // troca o chefe atual sem recompensa (uso controlado)
+    const slotAntigo = mec.bossAtual.slot;
+    const b = INI_BASE + slotAntigo * INI_STRIDE;
+    if (ler(b) === 1 && ler(b + 1) === 5) escrever(b, 0);
+    if (mec.prevSlots) mec.prevSlots[slotAntigo * 5] = 0;
+    mec.elites.delete(slotAntigo); mec.minions.delete(slotAntigo);
+    escrever(25, 0); escrever(26, 0);
+    mec.bossAtual = null;
+  }
+  const p = posJogador();
+  const slot = criarInimigo(5, p.x + 7, p.y - 7,
+    { hp: Math.round((1400 + Math.max(5, ler(2)) * 160) * def.hpMult), vel: def.vel });
+  if (slot < 0) return null;
+  return atribuirBoss(slot, def, {});
+}
+/* Necromante: 5 caveiras por vez, 50% de uma delas vir elite. */
+function invocarCaveiras(x, y, qtd, chanceElite) {
+  const slots = [];
+  for (let i = 0; i < qtd; i++) {
+    const ang = i / qtd * Math.PI * 2 + Math.random() * 0.4;
+    const slot = criarInimigo(0, x + Math.cos(ang) * 2.3, y + Math.sin(ang) * 2.3, { hpMult: 1.15 });
+    if (slot >= 0) {
+      slots.push(slot);
+      const b = INI_BASE + slot * INI_STRIDE;
+      explosao(ler(b + 2) / 100, ler(b + 3) / 100, '#7ee787', 22, 2.4, 3, 0.7);
+      aneis.push({ x: ler(b + 2) / 100, y: ler(b + 3) / 100, r: 0.2, vida: 0, vidaMax: 0.55, cor: '126,231,135' });
+    }
+  }
+  let elite = false;
+  if (slots.length && Math.random() < chanceElite) {
+    const escolhido = slots[Math.floor(Math.random() * slots.length)];
+    elite = promoverElite(escolhido, 'necromante', { escala: 1.55 });
+  }
+  mec.ultimaInvocacao = { qtd: slots.length, elite, em: performance.now() };
+  flutuantes.push({ x, y, valor: '💀 ' + slots.length + ' CAVEIRAS' + (elite ? ' · 1 ELITE!' : '!'),
+    tipo: 1, vida: 0, vidaMax: 1.7 });
+  tom(196, 98, 0.5, 'triangle', 0.24); ruido(0.4, 900, 0.18);
+  return slots;
+}
+function dispararProjeteisBoss(x, y, qtd, vel, dano, elemento, cor, anguloBase, abertura) {
+  for (let i = 0; i < qtd; i++) {
+    const ang = anguloBase + (qtd === 1 ? 0
+      : abertura >= Math.PI * 2 ? i / qtd * abertura
+      : (i / (qtd - 1) - 0.5) * abertura);
+    tirosBoss.push({ x, y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel,
+      elemento, cor, dano, vida: 2.6 });
+  }
+}
+function atualizarTirosBoss(dt) {
+  const p = posJogador();
+  for (let i = tirosBoss.length - 1; i >= 0; i--) {
+    const t = tirosBoss[i];
+    t.vida -= dt;
+    t.x += t.vx * dt; t.y += t.vy * dt;
+    if (Math.random() < dt * 22) {
+      soltarParticula({ x: t.x, y: t.y, z: 34, vx: -t.vx * 0.12, vy: -t.vy * 0.12, vz: 10,
+        vida: 0.4, vidaMax: 0.4, tamanho: 2.8, cor: t.cor, grav: 0 });
+    }
+    if (Math.hypot(p.x - t.x, p.y - t.y) < 0.68) {
+      danificarJogador(t.dano, '', { cor: t.cor });
+      aplicarEfeitoElemento(t.elemento);
+      explosao(t.x, t.y, t.cor, 24, 3, 3.2, 0.6);
+      tirosBoss.splice(i, 1);
+    } else if (t.vida <= 0 || Math.abs(t.x) > ARENA + 2 || Math.abs(t.y) > ARENA + 2) {
+      tirosBoss.splice(i, 1);
+    }
+  }
+}
+function atualizarBoss(dt) {
+  detectarBossNatural();
+  const boss = mec.bossAtual;
+  if (!boss || ler(1) !== 0) return;
+  const b = INI_BASE + boss.slot * INI_STRIDE;
+  if (ler(b) !== 1 || ler(b + 1) !== 5) { mec.bossAtual = null; return; }
+  escrever(25, Math.max(0, ler(b + 4))); escrever(26, Math.max(1, ler(b + 5)));
+  const x = ler(b + 2) / 100, y = ler(b + 3) / 100;
+  const p = posJogador();
+  const onda = ler(2);
+  boss.idade += dt;
+  boss.timer -= dt; boss.timer2 -= dt;
+  const def = boss.def;
+
+  if (def.desenho === 'dragao') {
+    if (boss.timer <= 0) {
+      boss.timer = 3.4;
+      const ang = Math.atan2(p.y - y, p.x - x);
+      dispararProjeteisBoss(x, y, 6, 9.5, 11 + onda * 1.4, def.elemento, def.paleta.sopro, ang, 0.62);
+      explosao(x, y, def.paleta.sopro, 30, 3.6, 3.4, 0.6);
+      flutuantes.push({ x, y, valor: def.icone + ' SOPRO!', tipo: 1, vida: 0, vidaMax: 1.1 });
+      ruido(0.5, def.elemento === 'gelo' ? 2400 : 800, 0.34);
+      tom(def.elemento === 'raio' ? 1320 : 220, 90, 0.4, 'sawtooth', 0.18);
+    }
+    if (boss.timer2 <= 0) {
+      boss.timer2 = 9;
+      if (def.elemento === 'veneno') criarZona('veneno', p.x, p.y, 2.6, 0, 0, 5);
+      else if (def.elemento === 'sombra') criarZona('sombra', p.x, p.y, 2.8, 0, 0, 5);
+      else criarZona(def.elemento === 'raio' ? 'raio' : def.elemento, p.x, p.y, 2.3, 1.1, 14 + onda * 2);
+    }
+  } else if (def.id === 'necromante') {
+    if (boss.timer <= 0) {
+      boss.timer = 7;
+      boss.invocacoes++;
+      invocarCaveiras(x, y, 5, 0.5);
+    }
+    if (boss.timer2 <= 0) {
+      boss.timer2 = 6;
+      dispararProjeteisBoss(x, y, 3, 8.5, 10 + onda, 'veneno', '#7ee787',
+        Math.atan2(p.y - y, p.x - x), 0.5);
+    }
+  } else if (def.id === 'rei-esqueleto') {
+    if (boss.timer <= 0) {
+      boss.timer = 6.5;
+      boss.invocacoes++;
+      invocarCaveiras(x, y, 3, 0);
+      criarZona('impacto', x, y, 3.7, 1.0, 16 + onda * 2);
+      flutuantes.push({ x, y, valor: '👑 GUARDAS!', tipo: 1, vida: 0, vidaMax: 1.3 });
+    }
+  } else if (def.id === 'rainha-aranha') {
+    if (boss.timer <= 0) {
+      boss.timer = 6;
+      boss.invocacoes++;
+      let filhotes = 0;
+      for (let i = 0; i < 4; i++) {
+        const ang = i / 4 * Math.PI * 2 + Math.random() * 0.5;
+        const slot = criarInimigo(2, x + Math.cos(ang) * 2.1, y + Math.sin(ang) * 2.1,
+          { hpMult: 0.55, vel: 12 });
+        if (slot >= 0) { mec.minions.set(slot, { escala: 0.62, cor: '#a8e063' }); filhotes++; }
+      }
+      flutuantes.push({ x, y, valor: '🕷️ ' + filhotes + ' FILHOTES!', tipo: 1, vida: 0, vidaMax: 1.3 });
+      ruido(0.35, 1800, 0.2, 0, 'bandpass');
+    }
+    if (boss.timer2 <= 0) {
+      boss.timer2 = 5.5;
+      criarZona('teia', p.x, p.y, 2.45, 0, 0, 6.5);
+      flutuantes.push({ x: p.x, y: p.y, valor: '🕸️ TEIA!', tipo: 1, vida: 0, vidaMax: 1.1 });
+    }
+  } else if (def.id === 'golem') {
+    if (boss.timer <= 0) {
+      boss.timer = 4.2;
+      criarZona('impacto', p.x, p.y, 2.75, 1.1, 20 + onda * 2);
+      flutuantes.push({ x, y, valor: '🗿 ESMAGA!', tipo: 1, vida: 0, vidaMax: 1.2 });
+      tom(74, 40, 0.5, 'sine', 0.4);
+    }
+    if (boss.timer2 <= 0) {
+      boss.timer2 = 7.5;
+      dispararProjeteisBoss(x, y, 6, 7.5, 10 + onda, 'pedra', '#c9a44a', Math.random() * Math.PI * 2, Math.PI * 2);
+    }
+  } else if (def.id === 'cavaleiro-sem-cabeca') {
+    if (boss.carga) {
+      const carga = boss.carga;
+      carga.timer -= dt;
+      if (carga.fase === 'aviso') {
+        escrever(b + 6, 2);
+        if (carga.timer <= 0) {
+          carga.fase = 'dash'; carga.timer = 0.48;
+          escrever(b + 6, 7);
+          ruido(0.4, 1500, 0.3, 0, 'bandpass');
+        }
+      } else {
+        const nx = clamp(x + carga.dx * 17 * dt, -ARENA + 0.8, ARENA - 0.8);
+        const ny = clamp(y + carga.dy * 17 * dt, -ARENA + 0.8, ARENA - 0.8);
+        escrever(b + 2, nx * 100); escrever(b + 3, ny * 100);
+        explosao(nx, ny, '#ffb02e', 5, 1.6, 2.8, 0.45);
+        if (!carga.acertou && Math.hypot(p.x - nx, p.y - ny) < 1.25) {
+          carga.acertou = true;
+          danificarJogador(18 + onda * 2, '🎃', { cor: '#ffb02e' });
+          aplicarEfeitoElemento('fogo');
+        }
+        if (carga.timer <= 0) { boss.carga = null; escrever(b + 6, def.vel); boss.timer = 5; }
+      }
+    } else if (boss.timer <= 0) {
+      const dx = p.x - x, dy = p.y - y, dist = Math.hypot(dx, dy) || 1;
+      boss.carga = { fase: 'aviso', timer: 0.78, dx: dx / dist, dy: dy / dist, acertou: false };
+      flutuantes.push({ x, y, valor: '⚠ INVESTIDA!', tipo: 1, vida: 0, vidaMax: 1.2 });
+      tom(440, 880, 0.3, 'square', 0.16);
+    }
+  } else if (def.id === 'lich') {
+    if (boss.timer <= 0) {
+      boss.timer = 5.5;
+      boss.invocacoes++;
+      if (boss.invocacoes % 2 === 1) {
+        explosao(x, y, '#9fe8ff', 44, 3.6, 3.4, 0.8);
+        const ang = Math.random() * Math.PI * 2;
+        escrever(b + 2, clamp(p.x + Math.cos(ang) * 6.2, -ARENA + 1, ARENA - 1) * 100);
+        escrever(b + 3, clamp(p.y + Math.sin(ang) * 6.2, -ARENA + 1, ARENA - 1) * 100);
+        const nx = ler(b + 2) / 100, ny = ler(b + 3) / 100;
+        explosao(nx, ny, '#c07dff', 44, 3.6, 3.4, 0.8);
+        flutuantes.push({ x: nx, y: ny, valor: '☠️ TELEPORTE!', tipo: 1, vida: 0, vidaMax: 1.2 });
+        tom(880, 220, 0.4, 'triangle', 0.22);
+      } else {
+        dispararProjeteisBoss(x, y, 10, 8.2, 10 + onda, 'sombra', '#c07dff',
+          Math.random() * Math.PI * 2, Math.PI * 2);
+        flutuantes.push({ x, y, valor: '☠️ NOVA SOMBRIA!', tipo: 1, vida: 0, vidaMax: 1.2 });
+        ruido(0.45, 1100, 0.3, 0, 'bandpass');
+      }
+    }
+    if (boss.timer2 <= 0) {
+      boss.timer2 = 11;
+      for (let i = 0; i < 2; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        criarInimigo(3, x + Math.cos(ang) * 2.4, y + Math.sin(ang) * 2.4, { hpMult: 1.2 });
+      }
+      flutuantes.push({ x, y, valor: '☠️ CULTISTAS!', tipo: 1, vida: 0, vidaMax: 1.2 });
+    }
+  }
+}
+function estadoExpansao() {
+  return {
+    onda: ler(2),
+    modificador: mec.modificador ? mec.modificador.id : null,
+    elites: [...mec.elites.entries()].map(([slot, e]) => ({ slot, fonte: e.fonte })),
+    surtoRestantes: mec.surtoRestantes, surtosFeitos: mec.surtosFeitos,
+    boss: mec.bossAtual ? { id: mec.bossAtual.def.id, nome: mec.bossAtual.def.nome,
+      slot: mec.bossAtual.slot, hp: ler(25), hpMax: ler(26), invocacoes: mec.bossAtual.invocacoes } : null,
+    zonas: zonas.map(z => z.tipo + ':' + z.fase),
+    tirosBoss: tirosBoss.length,
+    ultimaInvocacao: mec.ultimaInvocacao,
+    bonks: chancesBonk(),
+    ultimoBonkElemental: mec.ultimoBonkElemental,
+    contagemBonksElementais: { ...mec.contagemBonksElementais },
+    lento: lentoAtual()
+  };
+}
+
+/* ---- desenho dos chefes novos (arte própria no canvas) ---- */
+function desenharCranioBoss(cx, cy, r, corOsso, corOlho) {
+  elipse(cx, cy, r, r * 1.08, corOsso);
+  ctx.fillStyle = corOsso;
+  ctx.fillRect(cx - r * 0.52, cy + r * 0.55, r * 1.04, r * 0.52);
+  ctx.strokeStyle = 'rgba(60,50,35,0.75)'; ctx.lineWidth = Math.max(1, r * 0.07);
+  for (let i = 0; i < 5; i++) {
+    const tx = cx - r * 0.4 + i * r * 0.2;
+    ctx.beginPath(); ctx.moveTo(tx, cy + r * 0.58); ctx.lineTo(tx, cy + r * 1.04); ctx.stroke();
+  }
+  elipse(cx + r * 0.38, cy + r * 0.02, r * 0.27, r * 0.33, '#100b06');
+  elipse(cx - r * 0.34, cy + r * 0.02, r * 0.23, r * 0.29, '#100b06');
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  elipse(cx + r * 0.38, cy + r * 0.02, r * 0.13, r * 0.13, corOlho);
+  elipse(cx - r * 0.34, cy + r * 0.02, r * 0.11, r * 0.11, corOlho);
+  ctx.restore();
+  poligono([[cx + r * 0.08, cy + r * 0.34], [cx + r * 0.3, cy + r * 0.62], [cx - r * 0.08, cy + r * 0.62]], '#241a10');
+  ctx.strokeStyle = 'rgba(90,75,50,0.65)'; ctx.lineWidth = Math.max(1, r * 0.06);
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.55, cy - r * 0.72);
+  ctx.lineTo(cx - r * 0.28, cy - r * 0.38); ctx.lineTo(cx - r * 0.44, cy - r * 0.12); ctx.stroke();
+}
+function desenharCoroaBoss(cx, cy, larg, cor) {
+  const alt = larg * 0.52;
+  poligono([[cx - larg / 2, cy], [cx - larg / 2, cy - alt * 0.55], [cx - larg * 0.26, cy - alt * 0.2],
+    [cx, cy - alt], [cx + larg * 0.26, cy - alt * 0.2], [cx + larg / 2, cy - alt * 0.55],
+    [cx + larg / 2, cy]], cor);
+  elipse(cx, cy - alt * 0.28, larg * 0.09, larg * 0.11, '#c22e3d');
+  elipse(cx - larg * 0.32, cy - alt * 0.22, larg * 0.06, larg * 0.08, '#4da3ff');
+  elipse(cx + larg * 0.32, cy - alt * 0.22, larg * 0.06, larg * 0.08, '#7ee787');
+}
+function desenharBossCustom(def, pos, anim, flash, tempo, jogadorPos) {
+  if (def.desenho === 'original') { desenharInimigo(5, pos, anim, flash, tempo, jogadorPos); return; }
+  const p = paraTela(pos.x, pos.y, 0);
+  if (p.x < -300 || p.x > W + 300 || p.y < -380 || p.y > H + 160) return;
+  const lado = ((jogadorPos.x - pos.x) - (jogadorPos.y - pos.y)) >= 0 ? 1 : -1;
+  const balanco = Math.sin(anim * 0.3 + tempo * 2);
+  const bob = Math.abs(Math.sin(anim * 0.3)) * 2.4;
+  const escalaBoss = def.desenho === 'dragao' ? 2.35 : def.desenho === 'golem' ? 2.95
+    : def.desenho === 'aranha' ? 2.5 : def.id === 'necromante' ? 2.85 : 2.7;
+  const s = (escala / 44) * escalaBoss;
+  sombra(p.x, p.y, 0.62 * escalaBoss);
+  ctx.save();
+  ctx.strokeStyle = def.cor;
+  ctx.globalAlpha = 0.55 + 0.3 * Math.sin(tempo * 5);
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, escala * escalaBoss * 0.44, escala * escalaBoss * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  const brilho = def.elemento === 'gelo' || def.id === 'lich' ? brilhoAzul
+    : def.elemento === 'veneno' || def.id === 'necromante' || def.id === 'rainha-aranha' ? brilhoVerde
+    : def.elemento === 'sombra' ? brilhoRoxo
+    : def.elemento === 'raio' || def.id === 'rei-esqueleto' || def.id === 'golem' ? brilhoOuro
+    : brilhoLaranja;
+  desenharBrilho(brilho, p.x, p.y - 58 * s, 128 * s, 0.34);
+
+  ctx.save();
+  ctx.translate(p.x, p.y - bob * s);
+  ctx.scale(s * lado, s);
+
+  if (def.desenho === 'necromante') {
+    // manto rasgado, costelas, braços longos, cajado de almas e o caveirão
+    poligono([[-19, -2], [-13, -10], [-8, -3], [-3, -11], [3, -3], [9, -11], [14, -3], [20, -2],
+      [14, -52], [-13, -52]], '#14241a');
+    poligono([[-13, -52], [0, -58], [14, -52], [10, -26], [-9, -26]], '#1d3524');
+    ctx.save(); ctx.strokeStyle = '#e6dec6'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.arc(0, -50 + i * 6, 9.5 - i * 0.8, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+    ctx.restore();
+    linha(0, -56, 0, -24, 3.6, '#e6dec6');
+    desenharBrilho(brilhoVerde, 0, -38, 30, 0.85);
+    elipse(0, -38, 4.6, 6, '#7ee787'); elipse(0, -38, 2.2, 3.2, '#eaffea');
+    linha(-12, -50, -24, -30 + balanco * 3, 5.5, '#cfc7ae');
+    for (let d = -1; d <= 1; d++) linha(-24, -29 + balanco * 3, -30, -22 + balanco * 3 + d * 4, 2.2, '#e6dec6');
+    linha(13, -50, 25, -38 - balanco * 2, 5.5, '#ddd5bd');
+    linha(27, -8, 30, -78, 4.2, '#3a2c1a');                    // cajado
+    desenharBrilho(brilhoVerde, 30, -84, 34, 0.9);
+    desenharCranioBoss(30, -84, 7.5, '#ece3c8', '#7ee787');
+    for (let i = 0; i < 3; i++) {                              // almas orbitando
+      const ang = tempo * 2.2 + i * Math.PI * 2 / 3;
+      const ax = Math.cos(ang) * 27, ay = -52 + Math.sin(ang) * 9;
+      desenharBrilho(brilhoVerde, ax, ay, 15, 0.65);
+      elipse(ax, ay, 3.2, 4.2, 'rgba(190,255,200,0.9)');
+    }
+    desenharCranioBoss(1, -72, 17, '#f2ead2', '#7ee787');      // o caveirão
+    for (let i = 0; i < 5; i++) {                              // espinhos de osso
+      const cx = -13 + i * 6.5;
+      poligono([[cx - 2.6, -86], [cx + 2.6, -86], [cx, -97 - (i === 2 ? 5 : 0)]], '#d8cdb0');
+    }
+  } else if (def.desenho === 'dragao') {
+    const pal = def.paleta;
+    const bater = Math.sin(tempo * 4.6 + anim * 0.08) * 8;
+    // cauda com ponta elemental
+    ctx.save(); ctx.strokeStyle = pal.corpo; ctx.lineCap = 'round';
+    ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.moveTo(-16, -26);
+    ctx.quadraticCurveTo(-42, -18 + balanco * 3, -56, -34 + Math.sin(tempo * 3) * 5); ctx.stroke();
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-48, -28 + Math.sin(tempo * 3) * 4);
+    ctx.lineTo(-62, -40 + Math.sin(tempo * 3) * 5); ctx.stroke();
+    ctx.restore();
+    poligono([[-62, -40 + Math.sin(tempo * 3) * 5], [-74, -30 + Math.sin(tempo * 3) * 5],
+      [-64, -26 + Math.sin(tempo * 3) * 5]], pal.espinho);
+    // asa grande
+    poligono([[-6, -48], [-44, -86 - bater], [-34, -52], [-50, -38], [-16, -34]], pal.asa);
+    poligono([[0, -50], [-26, -94 - bater], [-14, -50]], pal.asa);
+    linha(-4, -48, -42, -84 - bater, 4, pal.corpo);
+    linha(-42, -84 - bater, -34, -52, 3, pal.corpo);
+    // pernas e garras
+    linha(-12, -20, -16 + balanco * 4, -2, 10, pal.corpo);
+    linha(14, -20, 19 - balanco * 4, -2, 10, pal.corpo);
+    for (const px of [-16 + balanco * 4, 19 - balanco * 4]) {
+      for (let d = 0; d < 3; d++) linha(px, -1, px + 7 + d * 2, -0.5 + d, 2.2, '#f0e4c8');
+    }
+    // corpo e barriga segmentada
+    elipse(0, -34, 27, 19, pal.corpo);
+    elipse(4, -27, 19, 12.5, pal.barriga);
+    ctx.save(); ctx.strokeStyle = 'rgba(40,24,16,0.4)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.arc(4, -34 + i * 5.5, 15 - i * 1.6, 0.25, Math.PI - 0.25); ctx.stroke();
+    }
+    ctx.restore();
+    for (let i = 0; i < 5; i++) {                              // espinhos do dorso
+      const cx = -20 + i * 9;
+      poligono([[cx - 3.4, -50], [cx + 3.4, -50], [cx, -61 - (i === 2 ? 4 : 0)]], pal.espinho);
+    }
+    // pescoço e cabeça
+    linha(18, -44, 34, -62, 15, pal.corpo);
+    poligono([[26, -72], [52, -66], [58, -58], [46, -52], [28, -54]], pal.corpo);
+    poligono([[46, -52], [58, -58], [54, -47], [40, -46]], pal.barriga);
+    poligono([[30, -71], [20, -86], [38, -74]], pal.espinho);  // chifres
+    poligono([[40, -73], [34, -89], [48, -75]], pal.espinho);
+    for (let i = 0; i < 4; i++) {                              // presas
+      const tx = 44 + i * 4;
+      poligono([[tx, -55], [tx + 3, -55], [tx + 1.5, -49]], '#fff6e0');
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    elipse(40, -65, 2.6, 2, pal.olho);
+    ctx.restore();
+    linha(34, -69, 46, -68, 3, 'rgba(20,10,8,0.65)');          // sobrancelha feroz
+    desenharBrilho(brilho, 56, -56, 24 + Math.sin(tempo * 7) * 5, 0.8);   // sopro na boca
+    elipse(56, -56, 3.6, 3, pal.sopro);
+  } else if (def.desenho === 'rei') {
+    ctx.beginPath();                                           // capa real
+    ctx.moveTo(-10, -56);
+    ctx.quadraticCurveTo(-36, -36, -34, -2 + Math.sin(tempo * 4) * 3);
+    ctx.quadraticCurveTo(-18, -12, -11, -24);
+    ctx.closePath(); ctx.fillStyle = '#5a1220'; ctx.fill();
+    linha(-6, -22, -10 + balanco * 4, -1, 8, '#cfc7ae');
+    linha(9, -22, 13 - balanco * 4, -1, 8, '#ddd5bd');
+    poligono([[-15, -20], [17, -20], [14, -56], [-12, -56]], '#4a4038');
+    ctx.save(); ctx.strokeStyle = '#e6dec6'; ctx.lineWidth = 2.8;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.arc(1, -52 + i * 6, 9 - i * 0.7, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+    ctx.restore();
+    linha(1, -56, 1, -24, 3.4, '#e6dec6');
+    desenharBrilho(brilhoOuro, 1, -40, 26, 0.85);
+    elipse(1, -40, 4.4, 5.8, '#ffd94d');
+    elipse(-16, -54, 10.5, 8.5, '#c9a44a');                    // ombreiras douradas
+    elipse(17, -54, 11, 9, '#e0bc5c');
+    linha(-16, -52, -26, -32 + balanco * 3, 8, '#cfc7ae');
+    poligono([[-38, -48], [-20, -48], [-22, -22], [-30, -14], [-36, -22]], '#7a1626');  // escudo
+    poligono([[-38, -48], [-20, -48], [-21, -40], [-37, -40]], '#c9a44a');
+    desenharCranioBoss(-29, -32, 5.5, '#ece3c8', '#ffd94d');
+    linha(17, -52, 29, -40 - balanco * 3, 8, '#ddd5bd');
+    const ang = -0.85 - balanco * 0.12;                        // espada real
+    const mx = 29, my = -40 - balanco * 3;
+    linha(mx, my, mx + Math.cos(ang) * 50, my + Math.sin(ang) * 50, 6, '#d8e2f0');
+    linha(mx, my, mx + Math.cos(ang) * 50, my + Math.sin(ang) * 50, 2.2, '#ffffff');
+    linha(mx + Math.cos(ang + Math.PI / 2) * 9, my + Math.sin(ang + Math.PI / 2) * 9,
+      mx - Math.cos(ang + Math.PI / 2) * 9, my - Math.sin(ang + Math.PI / 2) * 9, 4.4, '#c9a44a');
+    desenharCranioBoss(2, -68, 11.5, '#f2ead2', '#ffd94d');
+    desenharCoroaBoss(2, -78, 27, '#e0bc5c');
+  } else if (def.desenho === 'aranha') {
+    const passo = Math.sin(tempo * 9 + anim * 0.2) * 4;
+    ctx.save(); ctx.strokeStyle = '#24301c'; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {                              // 8 patas
+      const baseX = -8 + i * 7, sobe = (i % 2 ? passo : -passo);
+      ctx.lineWidth = 5.2;
+      ctx.beginPath(); ctx.moveTo(baseX, -30);
+      ctx.quadraticCurveTo(baseX - 22, -48 + sobe, baseX - 30, -2 + (i % 2 ? 3 : 0)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(baseX + 6, -30);
+      ctx.quadraticCurveTo(baseX + 26, -50 - sobe, baseX + 34, -2 + (i % 2 ? 0 : 3)); ctx.stroke();
+    }
+    ctx.restore();
+    elipse(-14, -40, 24, 20, '#33402a');                       // abdômen
+    elipse(-18, -46, 15, 12, '#425434');
+    poligono([[-30, -52], [-14, -62], [-2, -50], [-14, -40]], 'rgba(168,224,99,0.5)');
+    elipse(-14, -40, 5, 6.5, '#a8e063');
+    elipse(12, -36, 15, 13, '#2c3822');                        // tórax
+    elipse(24, -42, 10.5, 9.5, '#3a4a2e');                     // cabeça
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const [ox, oy, orr] of [[28, -46, 2.4], [21, -47, 1.9], [31, -41, 1.7], [24, -40, 1.4]]) {
+      elipse(ox, oy, orr, orr, '#d8ff7a');
+    }
+    ctx.restore();
+    poligono([[28, -35], [33, -35], [30, -26]], '#f0e4c8');    // presas
+    poligono([[20, -34], [24, -34], [22, -27]], '#e6dec6');
+    desenharCoroaBoss(22, -51, 19, '#c9a44a');
+    desenharBrilho(brilhoVerde, -14, -40, 44, 0.4);
+  } else if (def.desenho === 'golem') {
+    linha(-11, -20, -15 + balanco * 3, -1, 15, '#4d443a');     // pernas de pedra
+    linha(13, -20, 17 - balanco * 3, -1, 15, '#5a5044');
+    poligono([[-24, -16], [26, -16], [21, -56], [-19, -56]], '#655848');
+    poligono([[-19, -56], [2, -62], [21, -56], [14, -34], [-12, -34]], '#776a58');
+    poligono([[-24, -16], [-4, -16], [-8, -40], [-20, -42]], '#554a3e');
+    ctx.save(); ctx.strokeStyle = 'rgba(255,160,60,0.85)'; ctx.lineWidth = 2.2;   // rachaduras vivas
+    ctx.beginPath(); ctx.moveTo(-14, -52); ctx.lineTo(-6, -42); ctx.lineTo(-11, -30); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(15, -54); ctx.lineTo(9, -44); ctx.lineTo(14, -32); ctx.stroke();
+    ctx.restore();
+    desenharBrilho(brilhoLaranja, 1, -40, 34, 0.95);           // núcleo
+    poligono([[1, -50], [9, -40], [1, -29], [-7, -40]], '#ffb02e');
+    poligono([[1, -45], [5, -40], [1, -34], [-3, -40]], '#fff0c8');
+    elipse(-24, -54, 13, 10, '#4d443a');                       // ombros rochosos
+    elipse(25, -54, 13.5, 10.5, '#5a5044');
+    poligono([[-32, -60], [-24, -72], [-16, -60]], '#776a58');
+    poligono([[18, -62], [27, -74], [34, -60]], '#857664');
+    linha(-24, -50, -34, -24 + balanco * 3, 14, '#655848');    // braços enormes
+    linha(25, -50, 37, -28 - balanco * 3, 14, '#71634f');
+    elipse(-35, -19 + balanco * 3, 10, 9, '#554a3e');          // punhos
+    elipse(39, -23 - balanco * 3, 10.5, 9.5, '#655848');
+    poligono([[-12, -58], [14, -58], [11, -76], [-8, -76]], '#71634f');   // cabeça
+    poligono([[-8, -76], [11, -76], [6, -84], [-3, -84]], '#857664');
+    elipse(-14, -80, 7, 4.5, '#4a6b3a');                       // musgo
+    elipse(16, -70, 6, 4, '#557a42');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    elipse(6, -68, 2.6, 1.9, '#ffb02e');
+    elipse(-2, -68.5, 2.1, 1.6, '#ff942e');
+    ctx.restore();
+    linha(-2, -60, 9, -60, 3.4, '#2c2620');
+    for (let i = 0; i < 3; i++) poligono([[i * 4, -60], [i * 4 + 3, -60], [i * 4 + 1.5, -55]], '#d8cdb0');
+  } else if (def.desenho === 'cavaleiro') {
+    ctx.beginPath();                                           // capa
+    ctx.moveTo(-9, -54);
+    ctx.quadraticCurveTo(-34, -34, -32, -2 + Math.sin(tempo * 5) * 3);
+    ctx.quadraticCurveTo(-17, -12, -10, -22);
+    ctx.closePath(); ctx.fillStyle = '#241430'; ctx.fill();
+    linha(-6, -22, -10 + balanco * 4, -1, 10, '#2c2c38');
+    linha(9, -22, 13 - balanco * 4, -1, 10, '#363644');
+    poligono([[-16, -20], [18, -20], [15, -56], [-13, -56]], '#3a3a4a');
+    poligono([[-11, -54], [12, -54], [9, -34], [-8, -34]], '#4a4a5e');
+    linha(-9, -46, 11, -46, 2, 'rgba(255,176,46,0.55)');
+    desenharBrilho(brilhoLaranja, 1, -40, 27, 0.9);
+    elipse(1, -40, 5, 6.4, '#ffb02e'); elipse(1, -40, 2.4, 3.4, '#fff0c8');
+    elipse(-17, -54, 11, 9, '#2c2c38');
+    elipse(18, -54, 11.5, 9.5, '#363644');
+    for (const [ox, oy] of [[-23, -62], [-13, -65], [14, -65], [24, -62]]) {
+      poligono([[ox - 3, oy + 4], [ox + 3, oy + 4], [ox, oy - 7]], '#aab6c4');
+    }
+    linha(-17, -52, -27, -34 + balanco * 3, 9, '#3a3a4a');
+    desenharCranioBoss(-31, -40 + balanco * 3, 8.5, '#ece3c8', '#ffb02e');   // a cabeça na mão
+    linha(18, -52, 30, -40 - balanco * 3, 9, '#424256');
+    const ang = -0.7 - balanco * 0.16;                         // lâmina flamejante
+    const mx = 30, my = -40 - balanco * 3;
+    desenharBrilho(brilhoLaranja, mx + Math.cos(ang) * 26, my + Math.sin(ang) * 26, 38, 0.6);
+    linha(mx, my, mx + Math.cos(ang) * 52, my + Math.sin(ang) * 52, 6.4, '#5a2a14');
+    linha(mx, my, mx + Math.cos(ang) * 52, my + Math.sin(ang) * 52, 3, '#ff8c42');
+    linha(mx, my, mx + Math.cos(ang) * 52, my + Math.sin(ang) * 52, 1.3, '#ffe9b0');
+    // pescoço sem cabeça, com chama no lugar
+    poligono([[-5, -56], [8, -56], [6, -63], [-3, -63]], '#8a6a52');
+    const chama = Math.sin(tempo * 11) * 2.4;
+    desenharBrilho(brilhoLaranja, 1.5, -72, 34, 0.95);
+    poligono([[-4, -62], [1.5 + chama, -84], [7, -62], [4, -66], [1.5, -60], [-1, -66]], '#ff8c42');
+    poligono([[-1, -62], [1.5 + chama * 0.6, -76], [4.5, -62]], '#ffe9b0');
+  } else if (def.desenho === 'lich') {
+    const flutua = Math.sin(tempo * 2.4) * 3;
+    ctx.save(); ctx.translate(0, flutua);
+    poligono([[-18, -8], [-12, -16], [-6, -7], [0, -17], [6, -7], [12, -16], [18, -8],
+      [13, -54], [-13, -54]], '#1c2c3d');                       // manto flutuante rasgado
+    poligono([[-13, -54], [0, -60], [13, -54], [9, -28], [-9, -28]], '#27405a');
+    linha(0, -58, 0, -14, 2.2, 'rgba(159,232,255,0.4)');
+    desenharBrilho(brilhoAzul, 0, -40, 30, 0.9);
+    elipse(0, -40, 4.8, 6.2, '#9fe8ff'); elipse(0, -40, 2.3, 3.3, '#ffffff');
+    linha(-12, -52, -23, -34 + balanco * 3, 7, '#22364c');
+    for (let d = -1; d <= 1; d++) linha(-23, -33 + balanco * 3, -29, -26 + balanco * 3 + d * 4, 2.2, '#d8e6f0');
+    linha(13, -52, 24, -40 - balanco * 2, 7, '#22364c');
+    linha(26, -12, 29, -76, 4, '#2c2620');                      // cajado do covil
+    desenharBrilho(brilhoRoxo, 29, -82, 36, 0.95);
+    elipse(29, -82, 6.4, 6.4, '#c07dff'); elipse(27, -84.5, 2.4, 2.4, '#f2e2ff');
+    for (let i = 0; i < 3; i++) {                              // correntes
+      const cx = -14 + i * 3, cy = -30 - i * 7;
+      ctx.save(); ctx.strokeStyle = 'rgba(170,182,196,0.75)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 3.4, 4.6, 0.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    desenharCranioBoss(1, -70, 12.5, '#e8f2f8', '#9fe8ff');
+    desenharCoroaBoss(1, -81, 25, '#8a9ab0');
+    ctx.restore();
+  }
+
+  if (flash > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = clamp(flash / 8, 0, 0.75);
+    elipse(2, -40, 24, 38, '#ffffff');
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* Auras de elite, projéteis de chefe e o telegrafo da investida. */
+function desenharExpansao(tempo) {
+  for (const [slot, elite] of mec.elites) {
+    const b = INI_BASE + slot * INI_STRIDE;
+    if (ler(b) !== 1) continue;
+    elite.x = ler(b + 2) / 100; elite.y = ler(b + 3) / 100;
+    const p = paraTela(elite.x, elite.y, 0);
+    const r = escala * elite.escala * (0.52 + 0.05 * Math.sin(tempo * 6 + slot));
+    ctx.save();
+    ctx.strokeStyle = elite.cor; ctx.globalAlpha = 0.9; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, r, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    texto('♛ ELITE', p.x, p.y - escala * elite.escala * 1.28, 13.5, elite.cor);
+  }
+  for (const t of tirosBoss) {
+    const p = paraTela(t.x, t.y, 36 * (escala / 44));
+    desenharBrilho(t.elemento === 'gelo' ? brilhoAzul : t.elemento === 'veneno' ? brilhoVerde
+      : t.elemento === 'sombra' ? brilhoRoxo : t.elemento === 'raio' ? brilhoOuro : brilhoLaranja,
+      p.x, p.y, 30, 0.9);
+    elipse(p.x, p.y, 6.4, 6.4, t.cor);
+    elipse(p.x, p.y, 3, 3, '#ffffff');
+  }
+  for (const raio of raiosVisuais) {
+    const a = paraTela(raio.x1, raio.y1, 44 * (escala / 44));
+    const b = paraTela(raio.x2, raio.y2, 44 * (escala / 44));
+    ctx.save();
+    ctx.globalAlpha = clamp(raio.vida / raio.vidaMax, 0, 1);
+    ctx.strokeStyle = raio.cor; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y);
+    const segmentos = 6;
+    for (let i = 1; i < segmentos; i++) {
+      const f = i / segmentos;
+      const desvio = Math.sin(i * 47.3 + raio.x1 * 9 + raio.y2 * 7) * 13;
+      const px = a.x + (b.x - a.x) * f, py = a.y + (b.y - a.y) * f;
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      ctx.lineTo(px - dy / len * desvio, py + dx / len * desvio);
+    }
+    ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.restore();
+  }
+  for (const [slot, dot] of mec.dotsInimigos) {
+    const b = INI_BASE + slot * INI_STRIDE;
+    if (ler(b) !== 1) continue;
+    const p = paraTela(ler(b + 2) / 100, ler(b + 3) / 100, 0);
+    texto(dot.tipo === 'fogo' ? '🔥' : '☠', p.x, p.y - escala * 1.22, 15, dot.cor);
+  }
+  for (const [slot, lento] of mec.lentosInimigos) {
+    const b = INI_BASE + slot * INI_STRIDE;
+    if (ler(b) !== 1) continue;
+    const p = paraTela(ler(b + 2) / 100, ler(b + 3) / 100, 0);
+    texto(lento.congelado ? '🧊' : '❄️', p.x + 14, p.y - escala * 1.22, 15, '#9fd8ff');
+  }
+  const boss = mec.bossAtual;
+  if (boss && boss.carga && boss.carga.fase === 'aviso') {
+    const b = INI_BASE + boss.slot * INI_STRIDE;
+    if (ler(b) === 1) {
+      const bx = ler(b + 2) / 100, by = ler(b + 3) / 100;
+      const ini = paraTela(bx, by, 0);
+      const fim = paraTela(bx + boss.carga.dx * 9.5, by + boss.carga.dy * 9.5, 0);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,90,60,' + (0.55 + 0.4 * Math.sin(tempo * 16)).toFixed(3) + ')';
+      ctx.lineWidth = escala * 1.5; ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath(); ctx.moveTo(ini.x, ini.y); ctx.lineTo(fim.x, fim.y); ctx.stroke();
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 2.6;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath(); ctx.moveTo(ini.x, ini.y); ctx.lineTo(fim.x, fim.y); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+/* ---- bonks elementais: somam com o bonk base, chance só por talento ----
+   Cada elemento começa bloqueado (0%). O primeiro talento (carta de nível
+   ou loja) desbloqueia com 8% por ataque; cada talento seguinte soma +6%,
+   até 60%. A cada ataque, o bonk base e cada elemento desbloqueado rolam
+   a própria chance e todos os que saírem acontecem juntos, somando. */
+const BONKS_ELEMENTAIS = [
+  { id: 'fogo', nome: 'Bonk de Fogo', icone: '🔥', cor: '#ff8c42', rgb: '255,140,66',
+    texto: '🔥 BONK DE FOGO!', efeito: 'queimadura nos inimigos por 3,5s' },
+  { id: 'gelo', nome: 'Bonk de Gelo', icone: '❄️', cor: '#9fd8ff', rgb: '159,216,255',
+    texto: '❄️ BONK DE GELO!', efeito: 'lentidão forte e chance de congelar' },
+  { id: 'raio', nome: 'Bonk de Raio', icone: '⚡', cor: '#ffe14d', rgb: '255,225,77',
+    texto: '⚡ BONK DE RAIO!', efeito: 'raio em cadeia em até 5 inimigos' },
+  { id: 'veneno', nome: 'Bonk de Veneno', icone: '☠', cor: '#7ee787', rgb: '126,231,135',
+    texto: '☠ BONK DE VENENO!', efeito: 'veneno com dano ao longo de 5s' },
+  { id: 'sombra', nome: 'Bonk de Sombra', icone: '🌑', cor: '#c07dff', rgb: '192,125,255',
+    texto: '🌑 BONK DE SOMBRA!', efeito: 'drena vida dos inimigos para você' }
+];
+function bonkElementalDef(id) { return BONKS_ELEMENTAIS.find(b => b.id === id) || null; }
+function chanceBonkElemental(nivel) {
+  return nivel <= 0 ? 0 : Math.min(0.60, 0.08 + (nivel - 1) * 0.06);
+}
+function chancesBonk() {
+  const resumo = { base: mec.bonkChance };
+  for (const def of BONKS_ELEMENTAIS) {
+    resumo[def.id] = { nivel: mec.bonkElemental[def.id].nivel, chance: mec.bonkElemental[def.id].chance };
+  }
+  return resumo;
+}
+function textoBonksElementais() {
+  return BONKS_ELEMENTAIS.map(def => {
+    const estado = mec.bonkElemental[def.id];
+    return def.icone + (estado.nivel > 0 ? pct(estado.chance) : '—');
+  }).join(' ');
+}
+/* Sobe um talento elemental (carta ou loja): desbloqueia ou aumenta a chance. */
+function subirBonkElemental(id, fonte) {
+  const def = bonkElementalDef(id);
+  if (!def) return null;
+  const estado = mec.bonkElemental[id];
+  if (estado.chance >= 0.60) return estado;
+  estado.nivel++;
+  estado.chance = chanceBonkElemental(estado.nivel);
+  enfileirarAviso(def.icone + ' ' + def.nome + ' ' + pct(estado.chance) + ' por ataque!',
+    (estado.nivel === 1 ? 'Talento desbloqueado' : 'Talento nível ' + estado.nivel) +
+      (fonte ? ' · ' + fonte : '') + ' · soma com o bonk base de ' + pct(mec.bonkChance),
+    def.cor, 3.4, def.efeito);
+  const p = posJogador();
+  explosao(p.x, p.y, def.cor, 40, 3, 3.4, 0.85);
+  aneis.push({ x: p.x, y: p.y, r: 0.3, vida: 0, vidaMax: 0.65, cor: def.rgb });
+  flutuantes.push({ x: p.x, y: p.y, valor: def.icone + ' ' + pct(estado.chance), tipo: 1, vida: 0, vidaMax: 1.5 });
+  somNivel();
+  return estado;
+}
+function descTalentoBonkElemental(def, fonte) {
+  const estado = mec.bonkElemental[def.id];
+  if (estado.nivel === 0) {
+    return (fonte === 'loja' ? 'Talento: desbloqueia o ' : 'Desbloqueia o ') + def.nome +
+      ' com ' + pct(chanceBonkElemental(1)) + ' por ataque. Soma com o bonk base. ' +
+      def.efeito.charAt(0).toUpperCase() + def.efeito.slice(1) + '.';
+  }
+  return '+6% de chance do ' + def.nome + ' (' + pct(estado.chance) + ' → ' +
+    pct(chanceBonkElemental(estado.nivel + 1)) + ' por ataque). Soma com os outros bonks.';
+}
+
+/* Efeitos contínuos nos inimigos: queimadura, veneno, lentidão/congelamento. */
+function atualizarEfeitosInimigos(dt) {
+  for (const [slot, dot] of mec.dotsInimigos) {
+    const b = INI_BASE + slot * INI_STRIDE;
+    if (ler(b) !== 1 || ler(b + 5) !== dot.hpMax) { mec.dotsInimigos.delete(slot); continue; }
+    dot.tempo -= dt;
+    dot.acum += dot.dps * dt;
+    if (Math.random() < dt * 10) {
+      soltarParticula({ x: ler(b + 2) / 100 + (Math.random() - 0.5) * 0.7,
+        y: ler(b + 3) / 100 + (Math.random() - 0.5) * 0.7,
+        z: 26 + Math.random() * 30, vx: 0, vy: 0, vz: 34,
+        vida: 0.5, vidaMax: 0.5, tamanho: 2.6, cor: dot.cor, grav: -20 });
+    }
+    if (dot.acum >= 6 || dot.tempo <= 0) {
+      const dano = Math.max(1, Math.round(dot.acum));
+      dot.acum = 0;
+      danificarInimigo(b, dano, 0, 0, 0, { tipoNumero: dot.tipo === 'fogo' ? 5 : 2 });
+    }
+    if (dot.tempo <= 0) mec.dotsInimigos.delete(slot);
+  }
+  for (const [slot, lento] of mec.lentosInimigos) {
+    const b = INI_BASE + slot * INI_STRIDE;
+    if (ler(b) !== 1 || ler(b + 5) !== lento.hpMax) { mec.lentosInimigos.delete(slot); continue; }
+    lento.tempo -= dt;
+    if (lento.tempo <= 0) {
+      escrever(b + 6, lento.velOriginal);
+      mec.lentosInimigos.delete(slot);
+    }
+  }
+  for (let i = raiosVisuais.length - 1; i >= 0; i--) {
+    raiosVisuais[i].vida -= dt;
+    if (raiosVisuais[i].vida <= 0) raiosVisuais.splice(i, 1);
+  }
+}
+function aplicarDotInimigo(e, tipo, tempo, dps, cor) {
+  const atual = mec.dotsInimigos.get(e.slot);
+  mec.dotsInimigos.set(e.slot, {
+    tipo, cor, hpMax: ler(e.base + 5),
+    tempo: Math.max(tempo, atual && atual.tipo === tipo ? atual.tempo : 0),
+    dps: Math.max(dps, atual && atual.tipo === tipo ? atual.dps : 0),
+    acum: atual && atual.tipo === tipo ? atual.acum : 0
+  });
+}
+function aplicarLentoInimigo(e) {
+  const atual = mec.lentosInimigos.get(e.slot);
+  const velOriginal = atual ? atual.velOriginal : ler(e.base + 6);
+  const congelado = Math.random() < 0.30;
+  mec.lentosInimigos.set(e.slot, {
+    hpMax: ler(e.base + 5), velOriginal, congelado,
+    tempo: congelado ? 0.95 : 2.2
+  });
+  escrever(e.base + 6, congelado ? 0 : Math.max(1, Math.round(velOriginal * 0.45)));
+  if (congelado) {
+    flutuantes.push({ x: e.x, y: e.y, valor: '🧊 CONGELADO!', tipo: 6, vida: 0, vidaMax: 1.0 });
+    explosao(e.x, e.y, '#dff2ff', 18, 2.2, 3, 0.6);
+  }
+  return congelado;
+}
+
+/* Um bonk elemental: martelada em área com o efeito do elemento. */
+function executarBonkElemental(id) {
+  const def = bonkElementalDef(id);
+  if (!def || ler(1) !== 0) return false;
+  if (mec.bonkElemental[id].nivel <= 0) return false;
+  const p = posJogador();
+  const raio = 2.55 * mec.areaMult;
+  mec.bonkAnim = 0.34;
+  mec.bonkCor = def.cor;
+  mec.contagemBonksElementais[id]++;
+  let alvos = 0;
+  let danoTotal = 0;
+
+  if (id === 'raio') {
+    // cadeia: inimigo mais próximo, depois salta para os vizinhos
+    const vivos = inimigosVivos();
+    let atual = null, melhorDist = 49;
+    for (const e of vivos) {
+      const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+      if (d < melhorDist) { melhorDist = d; atual = e; }
+    }
+    const visitados = new Set();
+    let origem = { x: p.x, y: p.y };
+    const danos = [42, 34, 27, 21, 16];
+    while (atual && alvos < 5) {
+      visitados.add(atual.slot);
+      raiosVisuais.push({ x1: origem.x, y1: origem.y, x2: atual.x, y2: atual.y,
+        vida: 0.28, vidaMax: 0.28, cor: def.cor });
+      const dano = danos[alvos] * mec.danoMult;
+      danoTotal += dano;
+      explosao(atual.x, atual.y, def.cor, 22, 3.2, 3.2, 0.55);
+      danificarInimigo(atual.base, dano, 0, 0, 0.35);
+      origem = { x: atual.x, y: atual.y };
+      alvos++;
+      let proximo = null, distProximo = 4.4 * 4.4;
+      for (const e of vivos) {
+        if (visitados.has(e.slot)) continue;
+        const d = (e.x - origem.x) ** 2 + (e.y - origem.y) ** 2;
+        if (d < distProximo) { distProximo = d; proximo = e; }
+      }
+      atual = proximo;
+    }
+    ruido(0.35, 3000, 0.36, 0, 'highpass');
+    tom(1320, 240, 0.32, 'sawtooth', 0.2);
+  } else {
+    const danoBase = { fogo: 36, gelo: 28, veneno: 26, sombra: 34 }[id] * mec.danoMult;
+    const knock = id === 'gelo' ? 0.8 : 1.5;
+    for (const e of inimigosVivos()) {
+      const dx = e.x - p.x, dy = e.y - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= raio + 0.4) continue;
+      alvos++;
+      danoTotal += danoBase;
+      if (id === 'fogo') aplicarDotInimigo(e, 'fogo', 3.5, 14 * mec.danoMult, def.cor);
+      else if (id === 'veneno') aplicarDotInimigo(e, 'veneno', 5, 11 * mec.danoMult, def.cor);
+      else if (id === 'gelo') aplicarLentoInimigo(e);
+      danificarInimigo(e.base, danoBase, dx / (dist || 1), dy / (dist || 1), knock);
+      explosao(e.x, e.y, def.cor, 14, 2.6, 3, 0.55);
+    }
+    if (id === 'sombra' && danoTotal > 0) {
+      const dreno = Math.min(ler(9) - ler(8), Math.round(danoTotal * 0.35));
+      if (dreno > 0) {
+        escrever(8, ler(8) + dreno);
+        flutuantes.push({ x: p.x, y: p.y, valor: '+' + dreno + ' 🌑 dreno', tipo: 2, vida: 0, vidaMax: 1.2 });
+      }
+      explosao(p.x, p.y, def.cor, 30, 2.2, 3.2, 0.7);
+    }
+    if (id === 'fogo') { ruido(0.4, 800, 0.36); tom(180, 60, 0.4, 'sawtooth', 0.2); }
+    else if (id === 'gelo') { ruido(0.35, 2600, 0.3, 0, 'highpass'); tom(1040, 520, 0.3, 'triangle', 0.2); }
+    else if (id === 'veneno') { ruido(0.4, 600, 0.28, 0, 'bandpass'); tom(300, 120, 0.4, 'triangle', 0.2); }
+    else if (id === 'sombra') { tom(520, 130, 0.45, 'sine', 0.3); ruido(0.4, 500, 0.24, 0, 'bandpass'); }
+  }
+
+  escrever(23, Math.max(ler(23), alvos ? 70 : 40));
+  aneis.push({ x: p.x, y: p.y, r: 0.3, vida: 0, vidaMax: 0.55, cor: def.rgb });
+  aneis.push({ x: p.x, y: p.y, r: raio * 0.55, vida: 0, vidaMax: 0.7, cor: def.rgb });
+  explosao(p.x, p.y, def.cor, 38, 4.2, 3.6, 0.7);
+  flutuantes.push({ x: p.x, y: p.y, valor: def.texto, tipo: 1, vida: 0, vidaMax: 1.15 });
+  mec.ultimoBonkElemental = { id, alvos, em: performance.now() };
+  return true;
+}
 
 /* ---- cartas de melhoria ---- */
 const CARTAS = [
@@ -3526,6 +5004,21 @@ const CARTAS = [
   { id: 'cadencia', icone: '⚡', nome: 'Reflexo Bélico', desc: 'Arma automática dispara 22% mais rápido.',
     aplicar() { mec.autoIntervalo = Math.max(0.3, mec.autoIntervalo * 0.78); } }
 ];
+/* Talentos elementais nas cartas: desbloqueia e depois sobe a chance. */
+for (const def of BONKS_ELEMENTAIS) {
+  CARTAS.push({
+    id: 'bonk-' + def.id, icone: def.icone,
+    nome() {
+      return mec.bonkElemental[def.id].nivel === 0
+        ? 'Talento: ' + def.nome
+        : def.nome + ' ' + pct(mec.bonkElemental[def.id].chance) + ' → ' +
+          pct(chanceBonkElemental(mec.bonkElemental[def.id].nivel + 1));
+    },
+    desc() { return descTalentoBonkElemental(def, 'carta'); },
+    disponivel() { return mec.bonkElemental[def.id].chance < 0.60; },
+    aplicar() { subirBonkElemental(def.id, 'carta de nível'); }
+  });
+}
 function sortearCartas(n) {
   const pool = CARTAS.filter(c => !c.disponivel || c.disponivel());
   const escolhidas = [];
@@ -3559,10 +5052,27 @@ const ITENS_LOJA = [
     disponivel() { return mec.bonkChance < mec.bonkChanceMax; },
     comprar() { mec.bonkChance = Math.min(mec.bonkChanceMax, mec.bonkChance + 0.06); } }
 ];
+/* Talentos elementais na loja: preço sobe junto com o nível do talento. */
+for (const def of BONKS_ELEMENTAIS) {
+  ITENS_LOJA.push({
+    id: 'bonk-' + def.id, icone: def.icone,
+    nome() {
+      return mec.bonkElemental[def.id].nivel === 0
+        ? 'Talento: ' + def.nome
+        : def.nome + ' ' + pct(mec.bonkElemental[def.id].chance) + ' → ' +
+          pct(chanceBonkElemental(mec.bonkElemental[def.id].nivel + 1));
+    },
+    desc() { return descTalentoBonkElemental(def, 'loja'); },
+    preco() { return 55 + mec.bonkElemental[def.id].nivel * 30; },
+    disponivel() { return mec.bonkElemental[def.id].chance < 0.60; },
+    comprar() { subirBonkElemental(def.id, 'loja'); }
+  });
+}
 let lojaAtual = [];
 function precoLoja(item) {
   if (item.skinId) return item.preco;   // skin tem preço fixo, sem escala de onda
-  return Math.round(item.preco * (1 + (ler(2) - 1) * 0.09));
+  const base = typeof item.preco === 'function' ? item.preco() : item.preco;
+  return Math.round(base * (1 + (ler(2) - 1) * 0.09));
 }
 /* Uma skin bloqueada sempre aparece na loja (a mais barata primeiro). */
 function ofertaSkinLoja() {
@@ -3600,7 +5110,7 @@ function abrirEscolhaCartas() {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'carta';
     btn.innerHTML = '<span class="carta-icone">' + carta.icone + '</span>' +
-      '<span class="carta-nome">' + carta.nome + '</span>' +
+      '<span class="carta-nome">' + (typeof carta.nome === 'function' ? carta.nome() : carta.nome) + '</span>' +
       '<span class="carta-desc">' + (typeof carta.desc === 'function' ? carta.desc() : carta.desc) + '</span>' +
       '<span class="carta-tecla">tecla ' + (i + 1) + '</span>';
     btn.addEventListener('click', () => escolherCarta(i));
@@ -3645,7 +5155,7 @@ function desenharLoja() {
     btn.type = 'button';
     btn.className = 'carta' + (oferta.vendido ? ' vendido' : (ler(4) < preco ? ' sem-ouro' : ''));
     btn.innerHTML = '<span class="carta-icone">' + oferta.item.icone + '</span>' +
-      '<span class="carta-nome">' + oferta.item.nome + '</span>' +
+      '<span class="carta-nome">' + (typeof oferta.item.nome === 'function' ? oferta.item.nome() : oferta.item.nome) + '</span>' +
       '<span class="carta-desc">' + (typeof oferta.item.desc === 'function' ? oferta.item.desc() : oferta.item.desc) + '</span>' +
       '<span class="carta-preco">' + (oferta.vendido ? 'COMPRADO' : '● ' + preco + ' de ouro') + '</span>' +
       '<span class="carta-tecla">tecla ' + (i + 1) + '</span>';
@@ -3729,8 +5239,10 @@ function pausarJogo() {
   acumulador = 0;
   tirarFoto();   // desenho parado exatamente no estado atual, sem voltar um tick
   document.getElementById('pause-sub').textContent =
-    'Onda ' + ler(2) + ' · Nível ' + ler(5) + ' · ' + formatarTempo(ler(27)) +
-    ' de batalha. Nada se move sem você.';
+    'Onda ' + ler(2) + ' · Nível ' + ler(5) + ' · ' + formatarTempo(ler(27)) + ' de batalha' +
+    (mec.modificador ? ' · ' + mec.modificador.icone + ' ' + mec.modificador.nome : '') +
+    (mec.bossAtual ? ' · ' + mec.bossAtual.def.icone + ' ' + mec.bossAtual.def.nome : '') +
+    '. Nada se move sem você.';
   document.getElementById('pause-dica').textContent = modoToque
     ? 'Toque em Continuar para voltar à luta'
     : 'P ou Esc para continuar';
@@ -3824,24 +5336,23 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('blur', () => { pausarJogo(); });
 
-/* ---- elite periódico ---- */
+/* ---- elite periódico (além dos surtos) ---- */
 function atualizarElite(dt) {
   if (mec.eliteSlot >= 0) {
     const b = INI_BASE + mec.eliteSlot * INI_STRIDE;
     if (ler(b) === 1) mec.elitePos = { x: ler(b + 2) / 100, y: ler(b + 3) / 100 };
+    else { mec.eliteSlot = -1; mec.elitePos = null; }
     return;
   }
   mec.eliteTimer -= dt;
   if (mec.eliteTimer > 0) return;
   mec.eliteTimer = 45;
-  const candidatos = inimigosVivos().filter(e => e.tipo !== 5);
+  const candidatos = inimigosVivos().filter(e => e.tipo !== 5 && !mec.elites.has(e.slot));
   if (!candidatos.length) return;
   const elite = candidatos[Math.floor(Math.random() * candidatos.length)];
   mec.eliteSlot = elite.slot;
   mec.elitePos = { x: elite.x, y: elite.y };
-  escrever(elite.base + 4, ler(elite.base + 4) * 3);
-  escrever(elite.base + 5, ler(elite.base + 5) * 3);
-  flutuantes.push({ x: elite.x, y: elite.y, valor: 'ELITE!', tipo: 1, vida: 0, vidaMax: 1.6 });
+  promoverElite(elite.slot, 'periodico', {});
   somOnda();
 }
 
@@ -3873,10 +5384,11 @@ function atualizarMecanicas(dt) {
     mec.prevNivel = ler(5);
   }
   sincronizarChanceAtomica(true);   // chance da bomba = 2% x nível atual
-  // nova onda: loja rápida (e baú a cada 3 ondas)
+  // nova onda: loja rápida (e baú a cada 3 ondas) + modificador da fase
   if (ler(2) > mec.prevOnda) {
     mec.prevOnda = ler(2);
     mec.lojaPendente = true;
+    aplicarModificadorDaOnda(ler(2));
     if (ler(2) % 3 === 0) {
       const p = posJogador();
       baus.push({ x: clamp(p.x + 4, -ARENA + 2, ARENA - 2), y: clamp(p.y - 3, -ARENA + 2, ARENA - 2), tempo: 0, fonte: 'onda' });
@@ -3905,6 +5417,14 @@ function atualizarMecanicas(dt) {
   atualizarOrbes(dt);
   coletarItens(dt);
   atualizarElite(dt);
+  atualizarSurto(dt);
+  atualizarModificador(dt);
+  atualizarZonas(dt);
+  atualizarBoss(dt);
+  atualizarTirosBoss(dt);
+  atualizarEfeitosInimigos(dt);
+  atualizarEfeitosJogador(dt);
+  processarFilaAvisos();
 
   // bomba atômica pendente e radiação (poções bloqueadas)
   atualizarAtomica(dt);
@@ -3937,8 +5457,8 @@ function atualizarMecanicas(dt) {
 /* velocidade extra aplicada a cada tick da simulação */
 function aplicarVelocidadeExtra(bits) {
   const sprint = mec.sprintTempo > 1.15 ? 0.34 : 0;
-  const bonus = mec.velBonus + sprint;
-  if (bonus <= 0 || ler(1) !== 0) return;
+  const bonus = mec.velBonus + sprint - lentoAtual();
+  if (bonus === 0 || ler(1) !== 0) return;
   const dir = direcaoMovimento(bits);
   if (!dir.movendo) return;
   const p = posJogador();
@@ -4005,16 +5525,8 @@ function desenharMecanicas(tempo) {
       elipse(p.x - 2.4, p.y - 2.6, 2.8, 2.8, '#f2e2ff');
     }
   }
-  // aura do elite
-  if (mec.eliteSlot >= 0 && mec.elitePos) {
-    const p = paraTela(mec.elitePos.x, mec.elitePos.y, 0);
-    const r = escala * (0.72 + 0.07 * Math.sin(tempo * 6));
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,176,46,0.9)'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, r, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-    texto('♛ ELITE', p.x, p.y - escala * 1.55, 14, '#ffb02e');
-  }
+  // auras de elite, projéteis de chefe e telegrafo da investida
+  desenharExpansao(tempo);
   // martelo do bonk descendo sobre o jogador
   if (mec.bonkAnim > 0) {
     const pj = posJogador();
@@ -4028,7 +5540,7 @@ function desenharMecanicas(tempo) {
     ctx.scale(s, s);
     linha(0, 0, 0, -52, 7, '#7a4e28');
     ctx.fillStyle = '#4a4058';
-    ctx.strokeStyle = '#c9a44a'; ctx.lineWidth = 2.4;
+    ctx.strokeStyle = mec.bonkCor || '#c9a44a'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.roundRect(-26, -82, 52, 34, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,217,138,0.35)';
     ctx.fillRect(-26, -82, 52, 9);
@@ -4040,6 +5552,10 @@ window.__warlord = { mec, gemas, moedas, baus, tirosAuto, executarBonk, ganharXP
   SKINS, skinsDesbloqueadas, equiparSkin, desbloquearSkin, tentarDropSkin, abrirSkins, fecharSkins,
   rolarEspeciaisDoAtaque, agendarBombaAtomica, detonarBombaAtomica, inimigosNaTela, CARTAS, ITENS_LOJA, abrirLoja,
   chanceAtomicaPorNivel, sincronizarChanceAtomica,
+  BOSSES, MODIFICADORES, zonas, tirosBoss,
+  iniciarSurtoElites, dispararSurtoElites, aplicarModificador, aplicarModificadorDaOnda,
+  invocarBoss, invocarCaveiras, criarInimigo, promoverElite, danificarJogador, estadoExpansao,
+  BONKS_ELEMENTAIS, subirBonkElemental, executarBonkElemental, chancesBonk, textoBonksElementais,
   get skinAtualId() { return skinAtualId; },
   get pausadoUsuario() { return pausadoUsuario; }, get comecou() { return comecou; } };
 
@@ -4064,7 +5580,7 @@ function desenharAvisosEspeciais(tempo) {
     ctx.strokeRect(5, 5, W - 10, H - 10);
     ctx.restore();
     const larg = Math.min(560, W - 24);
-    const y = modoToque ? 158 : 82;
+    const y = modoToque ? (ler(26) > 0 ? 212 : 158) : (ler(26) > 0 ? 112 : 82);
     painel(W / 2 - larg / 2, y, larg, 62);
     ctx.save();
     ctx.strokeStyle = 'rgba(255,90,60,' + pulso.toFixed(3) + ')';
@@ -4086,7 +5602,7 @@ function desenharAvisosEspeciais(tempo) {
   const alpha = Math.min(entrada, saida);
   const larg = Math.min(640, W - 24);
   const alt = avisoEspecial.sub2 ? 84 : 64;
-  const y = (modoToque ? 158 : 82) + (1 - entrada) * -14;
+  const y = (modoToque ? (ler(26) > 0 ? 212 : 158) : (ler(26) > 0 ? 112 : 82)) + (1 - entrada) * -14;
   ctx.save();
   ctx.globalAlpha = alpha;
   painel(W / 2 - larg / 2, y, larg, alt);
@@ -4122,7 +5638,7 @@ function renderizar(alpha, tempo) {
 
   desenharChao(tempo);
   desenharTochasParede(tempo);
-  if (comecou) desenharItensChao(tempo);
+  if (comecou) { desenharZonas(tempo); desenharItensChao(tempo); }
 
   // entidades ordenadas por x+y (profundidade isométrica)
   const desenhaveis = [];
@@ -4145,7 +5661,7 @@ function renderizar(alpha, tempo) {
       pos = { x: ler(b + 2) / 100, y: ler(b + 3) / 100 };
     }
     desenhaveis.push({
-      prof: pos.x + pos.y, tipo: 'inimigo', subtipo: ler(b + 1), pos,
+      prof: pos.x + pos.y, tipo: 'inimigo', subtipo: ler(b + 1), pos, slot: i,
       hp: ler(b + 4), hpMax: Math.max(1, ler(b + 5)),
       flash: ler(b + 8), anim: ler(b + 9)
     });
@@ -4173,12 +5689,19 @@ function renderizar(alpha, tempo) {
     else if (d.tipo === 'jogador') desenharJogador(d.pos, tempo);
     else if (d.tipo === 'projetil') desenharProjetil(d.dono, d.pos, d.vx, d.vy, tempo);
     else if (d.tipo === 'inimigo') {
-      desenharInimigo(d.subtipo, d.pos, d.anim, d.flash, tempo, jogadorPos);
+      const elite = mec.elites.get(d.slot);
+      const minion = mec.minions.get(d.slot);
+      const escalaExtra = elite ? elite.escala : minion ? minion.escala : 1;
+      if (mec.bossAtual && mec.bossAtual.slot === d.slot && d.subtipo === 5) {
+        desenharBossCustom(mec.bossAtual.def, d.pos, d.anim, d.flash, tempo, jogadorPos);
+      } else {
+        desenharInimigo(d.subtipo, d.pos, d.anim, d.flash, tempo, jogadorPos, escalaExtra);
+      }
       if (d.hp < d.hpMax && d.subtipo !== 5) {
         const p = paraTela(d.pos.x, d.pos.y, 0);
-        const alt = 66 * (escala / 44) * (TAMANHO_INIMIGO[d.subtipo] || 1);
-        barraVida(p.x, p.y - alt, 40 * (TAMANHO_INIMIGO[d.subtipo] || 1), d.hp / d.hpMax,
-          d.hp / d.hpMax > 0.35 ? '#c22e3d' : '#ff5a3c');
+        const alt = 66 * (escala / 44) * (TAMANHO_INIMIGO[d.subtipo] || 1) * escalaExtra;
+        barraVida(p.x, p.y - alt, 40 * (TAMANHO_INIMIGO[d.subtipo] || 1) * escalaExtra, d.hp / d.hpMax,
+          elite ? '#ffb02e' : d.hp / d.hpMax > 0.35 ? '#c22e3d' : '#ff5a3c');
       }
     }
   }
@@ -4186,6 +5709,7 @@ function renderizar(alpha, tempo) {
   desenharParapeito(tempo);
   desenharCosmeticos();
   if (comecou) desenharMecanicas(tempo);
+  if (comecou && ler(1) === 0) desenharNevoa(tempo);
 
   // flash da simulação + vinheta + perigo de vida baixa
   const flash = clamp(ler(24) / 100, 0, 1);
